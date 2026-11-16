@@ -1,0 +1,1074 @@
+{
+  "dataset": "dermamnist",
+  "subset_size": 105,
+  "per_class": 15,
+  "seed": 42,
+  "domain_model": {
+    "run_name": "dermamnist_convnext_tiny_weighted_ce_s42",
+    "arch": "convnext_tiny",
+    "accuracy": 0.8571428571428571,
+    "balanced_accuracy": 0.8571428571428571,
+    "macro_f1": 0.8578109862462987,
+    "mean_latency_seconds": 0.1533360695238419
+  },
+  "vlm_model": {
+    "model_name": "qwen2.5vl:7b",
+    "accuracy": 0.23809523809523808,
+    "macro_f1_valid": 0.18806243388948332,
+    "parse_failures": 0,
+    "parse_failure_rate": 0.0,
+    "mean_latency_seconds": 2.3273976495240363
+  },
+  "records": [
+    {
+      "test_index": 199,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.6738302707672119,
+      "cnn_uncertainty": 0.41236236691474915,
+      "vlm_pred": 4,
+      "vlm_latency_s": 29.967889899999136,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 215,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.6611537933349609,
+      "cnn_uncertainty": 0.5044971704483032,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0165548999975726,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Presence of irregular pigmentation and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1127,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.5157472491264343,
+      "cnn_uncertainty": 0.4591568410396576,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9572293999990507,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.85, \"brief_reason\": \"Irregular pigmentation and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1471,
+      "true_label": 0,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.5417723655700684,
+      "cnn_uncertainty": 0.6024850606918335,
+      "vlm_pred": 3,
+      "vlm_latency_s": 2.175129899998865,
+      "vlm_raw": "```json\n{\"class_index\": 3, \"confidence\": 0.95, \"brief_reason\": \"Small, raised lesion with a central black spot, typical of a dermatofibroma\"}\n```"
+    },
+    {
+      "test_index": 408,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.5201176404953003,
+      "cnn_uncertainty": 0.44410771131515503,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.991545099997893,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 1970,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.968995213508606,
+      "cnn_uncertainty": 0.06660385429859161,
+      "vlm_pred": 2,
+      "vlm_latency_s": 1.9920927999992273,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Hyperpigmented, keratotic lesions\"}\n```"
+    },
+    {
+      "test_index": 1755,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9687694311141968,
+      "cnn_uncertainty": 0.07360867410898209,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0554751999989094,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation and structure, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1454,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9675722122192383,
+      "cnn_uncertainty": 0.07729952037334442,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0033767000022635,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 783,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.4974980354309082,
+      "cnn_uncertainty": 0.4745449423789978,
+      "vlm_pred": 2,
+      "vlm_latency_s": 2.019278799998574,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Pinkish lesion with a speckled pattern\"}\n```"
+    },
+    {
+      "test_index": 1458,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9905052185058594,
+      "cnn_uncertainty": 0.025870708748698235,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9903802999979234,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 1713,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.6119416952133179,
+      "cnn_uncertainty": 0.46660274267196655,
+      "vlm_pred": 2,
+      "vlm_latency_s": 2.1036248999989766,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Hyperkeratosis and parakeratosis with a central depression\"}\n```"
+    },
+    {
+      "test_index": 1090,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.903154730796814,
+      "cnn_uncertainty": 0.1602049469947815,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.0003183000007994,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Darker pigmented lesion with irregular borders\"}\n```"
+    },
+    {
+      "test_index": 1271,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9528722167015076,
+      "cnn_uncertainty": 0.1029900461435318,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9776369999999588,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Presence of red vessels and pigmentation\"}\n```"
+    },
+    {
+      "test_index": 1760,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.5829396843910217,
+      "cnn_uncertainty": 0.5210077166557312,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0843902999986312,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1851,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9635805487632751,
+      "cnn_uncertainty": 0.07798875123262405,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0042029000032926,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 792,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9896604418754578,
+      "cnn_uncertainty": 0.028013674542307854,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9942861999988963,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Vascular lesion with telangiectasia\"}\n```"
+    },
+    {
+      "test_index": 169,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9830548763275146,
+      "cnn_uncertainty": 0.04272769019007683,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.1526733999999124,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with multiple colors and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 436,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9594250917434692,
+      "cnn_uncertainty": 0.09062724560499191,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.1023615000012796,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.85, \"brief_reason\": \"Presence of multiple brown spots with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 613,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9938602447509766,
+      "cnn_uncertainty": 0.01800406537950039,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.1973940999996557,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a central umbilication, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1419,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9299152493476868,
+      "cnn_uncertainty": 0.13191178441047668,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.1709293000021717,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a blue-black center, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1507,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.5392149090766907,
+      "cnn_uncertainty": 0.531477689743042,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9875979000025836,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 370,
+      "true_label": 1,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.7746281623840332,
+      "cnn_uncertainty": 0.3277653753757477,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0507207000009657,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation and structure, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 566,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9524809718132019,
+      "cnn_uncertainty": 0.1053301990032196,
+      "vlm_pred": 2,
+      "vlm_latency_s": 2.04401979999966,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Multiple small, brownish lesions with a slightly raised texture\"}\n```"
+    },
+    {
+      "test_index": 132,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.8370166420936584,
+      "cnn_uncertainty": 0.27908748388290405,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.188697099998535,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Multiple black dots and a pinkish area, indicative of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 315,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9866084456443787,
+      "cnn_uncertainty": 0.035634007304906845,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.4805054999997083,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"The image shows a brownish lesion with irregular borders and a central area of atypical pigmentation, which is characteristic of a melan"
+    },
+    {
+      "test_index": 1561,
+      "true_label": 1,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.874065101146698,
+      "cnn_uncertainty": 0.21706798672676086,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9874453000011272,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 1132,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9831399917602539,
+      "cnn_uncertainty": 0.043626490980386734,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.045729900000879,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular shape and color variation, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1598,
+      "true_label": 1,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.6825758218765259,
+      "cnn_uncertainty": 0.36270761489868164,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.988891799999692,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Presence of irregular pigmentation and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1253,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9868881702423096,
+      "cnn_uncertainty": 0.03497585654258728,
+      "vlm_pred": 5,
+      "vlm_latency_s": 1.982103599999391,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Darker pigmented lesion with irregular borders\"}\n```"
+    },
+    {
+      "test_index": 639,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.42290976643562317,
+      "cnn_uncertainty": 0.6430860161781311,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9569622000017262,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular shape and color variation\"}\n```"
+    },
+    {
+      "test_index": 2000,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.8103684782981873,
+      "cnn_uncertainty": 0.29028069972991943,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9857837000017753,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.85, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 345,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.912509024143219,
+      "cnn_uncertainty": 0.160096675157547,
+      "vlm_pred": 2,
+      "vlm_latency_s": 1.9410397999999986,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Hyperpigmentation and irregular texture\"}\n```"
+    },
+    {
+      "test_index": 1797,
+      "true_label": 2,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.6184995770454407,
+      "cnn_uncertainty": 0.4071720242500305,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0790297999992617,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a mix of colors and irregular borders\"}\n```"
+    },
+    {
+      "test_index": 145,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.9779170155525208,
+      "cnn_uncertainty": 0.0538376048207283,
+      "vlm_pred": 2,
+      "vlm_latency_s": 2.0179834000009578,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Hyperpigmented lesion with irregular borders and slight asymmetry\"}\n```"
+    },
+    {
+      "test_index": 652,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.9914910197257996,
+      "cnn_uncertainty": 0.024140359833836555,
+      "vlm_pred": 5,
+      "vlm_latency_s": 1.9723952999993344,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Presence of brownish spots with irregular borders\"}\n```"
+    },
+    {
+      "test_index": 1340,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.9659513235092163,
+      "cnn_uncertainty": 0.06767036765813828,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.059529400001338,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a central depression, suggesting a melanoma\"}\n```"
+    },
+    {
+      "test_index": 925,
+      "true_label": 2,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.485784649848938,
+      "cnn_uncertainty": 0.47078996896743774,
+      "vlm_pred": 5,
+      "vlm_latency_s": 1.9571050000013201,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 601,
+      "true_label": 2,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.8956389427185059,
+      "cnn_uncertainty": 0.1895180344581604,
+      "vlm_pred": 3,
+      "vlm_latency_s": 2.1316846999980044,
+      "vlm_raw": "```json\n{\"class_index\": 3, \"confidence\": 0.95, \"brief_reason\": \"Small, raised lesion with a central depression, typical of a dermatofibroma\"}\n```"
+    },
+    {
+      "test_index": 1578,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.9935730695724487,
+      "cnn_uncertainty": 0.01885155960917473,
+      "vlm_pred": 2,
+      "vlm_latency_s": 2.016811299999972,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Hyperpigmented, slightly elevated lesion with a rough surface\"}\n```"
+    },
+    {
+      "test_index": 1862,
+      "true_label": 2,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.8722110390663147,
+      "cnn_uncertainty": 0.2141207903623581,
+      "vlm_pred": 2,
+      "vlm_latency_s": 1.907622700000502,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Hyperpigmentation and irregular structure\"}\n```"
+    },
+    {
+      "test_index": 1782,
+      "true_label": 2,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.6589826345443726,
+      "cnn_uncertainty": 0.4483496844768524,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.2429406000010204,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Dark brown, irregularly shaped lesion with a central depression, typical of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 1345,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.94194096326828,
+      "cnn_uncertainty": 0.12371380627155304,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9521272999991197,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 807,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.9927326440811157,
+      "cnn_uncertainty": 0.0207931287586689,
+      "vlm_pred": 5,
+      "vlm_latency_s": 1.9854329000008875,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 735,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.8937119245529175,
+      "cnn_uncertainty": 0.19954046607017517,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.928007600003184,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.85, \"brief_reason\": \"Irregular pigmentation and structure\"}\n```"
+    },
+    {
+      "test_index": 1234,
+      "true_label": 2,
+      "cnn_pred": 2,
+      "cnn_confidence": 0.8501483798027039,
+      "cnn_uncertainty": 0.2267129123210907,
+      "vlm_pred": 5,
+      "vlm_latency_s": 1.9854625000007218,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Darker pigmentation with irregular borders\"}\n```"
+    },
+    {
+      "test_index": 1124,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.7412229180335999,
+      "cnn_uncertainty": 0.42027804255485535,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9646252999991702,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Vascular lesion with telangiectasia\"}\n```"
+    },
+    {
+      "test_index": 1030,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.7674946188926697,
+      "cnn_uncertainty": 0.37644410133361816,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.140923599999951,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a central depression, indicative of a melanoma\"}\n```"
+    },
+    {
+      "test_index": 451,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.9773668050765991,
+      "cnn_uncertainty": 0.05575312674045563,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.023856900003011,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a mix of colors and irregular borders\"}\n```"
+    },
+    {
+      "test_index": 1142,
+      "true_label": 3,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.6743874549865723,
+      "cnn_uncertainty": 0.35705527663230896,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9855047999990347,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with irregular borders\"}\n```"
+    },
+    {
+      "test_index": 710,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.945310115814209,
+      "cnn_uncertainty": 0.11652017384767532,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9744437000008475,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 1855,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.5553035736083984,
+      "cnn_uncertainty": 0.4773642420768738,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.921708600002603,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.85, \"brief_reason\": \"Irregular pigmentation and structure\"}\n```"
+    },
+    {
+      "test_index": 600,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.9846341013908386,
+      "cnn_uncertainty": 0.03953344747424126,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9016699000021617,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Vascular lesion with network pattern\"}\n```"
+    },
+    {
+      "test_index": 820,
+      "true_label": 3,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.6780706644058228,
+      "cnn_uncertainty": 0.4885234832763672,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9659503000002587,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 758,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.9842590093612671,
+      "cnn_uncertainty": 0.040578484535217285,
+      "vlm_pred": 2,
+      "vlm_latency_s": 1.9870306999982859,
+      "vlm_raw": "```json\n{\"class_index\": 2, \"confidence\": 0.95, \"brief_reason\": \"Smooth, pinkish lesion with a slightly raised surface\"}\n```"
+    },
+    {
+      "test_index": 895,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.7561337947845459,
+      "cnn_uncertainty": 0.30331265926361084,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9300466000022425,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 435,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.7848866581916809,
+      "cnn_uncertainty": 0.3506011366844177,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0455122999992454,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Presence of irregular pigmentation and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1100,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.9738736748695374,
+      "cnn_uncertainty": 0.06299743801355362,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.8998059000005014,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Pinkish-red, vascular pattern\"}\n```"
+    },
+    {
+      "test_index": 828,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.9499122500419617,
+      "cnn_uncertainty": 0.10927237570285797,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9462897000012163,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 73,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.973724901676178,
+      "cnn_uncertainty": 0.06526871770620346,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.935296700001345,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Pinkish-red, vascular pattern\"}\n```"
+    },
+    {
+      "test_index": 1229,
+      "true_label": 3,
+      "cnn_pred": 3,
+      "cnn_confidence": 0.6369407773017883,
+      "cnn_uncertainty": 0.41141200065612793,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9655498000029183,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.85, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 1995,
+      "true_label": 4,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.7482815980911255,
+      "cnn_uncertainty": 0.3175680339336395,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.221486200000072,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a mix of brown and red hues, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1213,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9501914381980896,
+      "cnn_uncertainty": 0.09613590687513351,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.057327599999553,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped brown lesion with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1585,
+      "true_label": 4,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.834847092628479,
+      "cnn_uncertainty": 0.21903637051582336,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.0324347999994643,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a speckled pattern\"}\n```"
+    },
+    {
+      "test_index": 930,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9318619966506958,
+      "cnn_uncertainty": 0.11348821967840195,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.342958600002021,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped brown lesion with uneven borders and pigmentation, indicative of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 1989,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9937775135040283,
+      "cnn_uncertainty": 0.01746983453631401,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.3831657000009727,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with a mix of brown and black pigmentation, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1382,
+      "true_label": 4,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.5422705411911011,
+      "cnn_uncertainty": 0.4318590760231018,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.358615400000417,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"The image shows a brown, irregularly shaped lesion with a slightly raised border, which is characteristic of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 137,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9819740056991577,
+      "cnn_uncertainty": 0.04529004916548729,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.063164400002279,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Large, irregular brown lesion with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 461,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.984923779964447,
+      "cnn_uncertainty": 0.03846646100282669,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.2343918000005942,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with a mix of black and brown pigmentation, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 68,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9188590049743652,
+      "cnn_uncertainty": 0.1464311182498932,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0427184000000125,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregular brown lesion with irregular borders and pigmentation\"}\n```"
+    },
+    {
+      "test_index": 1341,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9511431455612183,
+      "cnn_uncertainty": 0.09822496771812439,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.0648490999992646,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped brown lesion with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 194,
+      "true_label": 4,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.6261177062988281,
+      "cnn_uncertainty": 0.40769582986831665,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.022785900000599,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular shape and color variation, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1190,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.6203957200050354,
+      "cnn_uncertainty": 0.47770407795906067,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.090299600000435,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Irregular brown pigmentation with a mix of colors and irregular borders\"}\n```"
+    },
+    {
+      "test_index": 968,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9144165515899658,
+      "cnn_uncertainty": 0.17020133137702942,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9838684999995166,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular shape and color variation\"}\n```"
+    },
+    {
+      "test_index": 242,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.77040696144104,
+      "cnn_uncertainty": 0.3172023892402649,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.214264700000058,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with a mix of colors and a central dark area, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1716,
+      "true_label": 4,
+      "cnn_pred": 4,
+      "cnn_confidence": 0.9497783780097961,
+      "cnn_uncertainty": 0.10183205455541611,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.258355100002518,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with a mix of brown and black pigmentation, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 1628,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9603092074394226,
+      "cnn_uncertainty": 0.08163313567638397,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.281536700000288,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"The image shows a brownish lesion with a slightly irregular border, which is characteristic of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 1818,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9908558130264282,
+      "cnn_uncertainty": 0.022949671372771263,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.1169659000006504,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a central area of pigmentation\"}\n```"
+    },
+    {
+      "test_index": 564,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9928553104400635,
+      "cnn_uncertainty": 0.020129380747675896,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0806416000013996,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped brown lesion with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1331,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9128513932228088,
+      "cnn_uncertainty": 0.16156317293643951,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.25701029999982,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"The lesion has a brown color with a slightly elevated border, which is characteristic of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 1119,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9975157976150513,
+      "cnn_uncertainty": 0.008060252293944359,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9455310000012105,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with atypical structure\"}\n```"
+    },
+    {
+      "test_index": 1686,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.992673397064209,
+      "cnn_uncertainty": 0.02007482759654522,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.0006426999971154,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Dark brown lesion with irregular borders and asymmetry\"}\n```"
+    },
+    {
+      "test_index": 1011,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.7542267441749573,
+      "cnn_uncertainty": 0.28907862305641174,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.2120639000022493,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped brown lesion with a mix of colors and irregular borders, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 71,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9953724145889282,
+      "cnn_uncertainty": 0.013143075630068779,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.0976771999994526,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a mix of brown and black pigmentation\"}\n```"
+    },
+    {
+      "test_index": 472,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.885137677192688,
+      "cnn_uncertainty": 0.1955130398273468,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.2474674000004597,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with a mix of black and brown pigmentation, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 587,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9791805744171143,
+      "cnn_uncertainty": 0.04658456891775131,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.3564619999997376,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"The image shows a brown, irregularly shaped lesion with a slightly raised border, which is characteristic of a melanocytic nevus\"}\n```"
+    },
+    {
+      "test_index": 254,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.8136948347091675,
+      "cnn_uncertainty": 0.27820441126823425,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.166054699999222,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped brown lesion with a central depression, indicative of a melanoma\"}\n```"
+    },
+    {
+      "test_index": 112,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9984860420227051,
+      "cnn_uncertainty": 0.005174560938030481,
+      "vlm_pred": 6,
+      "vlm_latency_s": 2.0111519999991287,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Vascular lesion with telangiectasia\"}\n```"
+    },
+    {
+      "test_index": 1694,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9966061115264893,
+      "cnn_uncertainty": 0.010279989801347256,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.8206710000013118,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Vascular lesions\"}\n```"
+    },
+    {
+      "test_index": 866,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.997584879398346,
+      "cnn_uncertainty": 0.007891176268458366,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0529461999976775,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a central pigmented area\"}\n```"
+    },
+    {
+      "test_index": 1568,
+      "true_label": 5,
+      "cnn_pred": 5,
+      "cnn_confidence": 0.9979815483093262,
+      "cnn_uncertainty": 0.0067254346795380116,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.04310439999972,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a mix of colors and irregular borders\"}\n```"
+    },
+    {
+      "test_index": 1743,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9903585314750671,
+      "cnn_uncertainty": 0.02647194266319275,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.149598699998023,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a central black area, indicative of a melanoma\"}\n```"
+    },
+    {
+      "test_index": 1532,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9741430878639221,
+      "cnn_uncertainty": 0.06018973886966705,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9168420000023616,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Bright pink, vascular pattern\"}\n```"
+    },
+    {
+      "test_index": 1376,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9130367040634155,
+      "cnn_uncertainty": 0.14238972961902618,
+      "vlm_pred": 6,
+      "vlm_latency_s": 2.0524844999999914,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"The image shows a vascular lesion with a spider angioma pattern\"}\n```"
+    },
+    {
+      "test_index": 470,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9950344562530518,
+      "cnn_uncertainty": 0.01501744519919157,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.8832056000028388,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Bright pink, vascular lesion\"}\n```"
+    },
+    {
+      "test_index": 449,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.994378924369812,
+      "cnn_uncertainty": 0.016793664544820786,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9105041999973764,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Bright red, vascular pattern\"}\n```"
+    },
+    {
+      "test_index": 1746,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.5389065146446228,
+      "cnn_uncertainty": 0.4928489923477173,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.187441199999739,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Large, irregularly shaped lesion with a mix of colors and irregular borders, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 368,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9917778968811035,
+      "cnn_uncertainty": 0.02268446423113346,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.0346375000008265,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a blue-black center\"}\n```"
+    },
+    {
+      "test_index": 806,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9625893831253052,
+      "cnn_uncertainty": 0.0792558342218399,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.1524679999965883,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Dark, irregularly shaped lesion with a central black area, indicative of melanoma\"}\n```"
+    },
+    {
+      "test_index": 757,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9951766729354858,
+      "cnn_uncertainty": 0.014465673826634884,
+      "vlm_pred": 4,
+      "vlm_latency_s": 1.9547631000023102,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular shape and color variation\"}\n```"
+    },
+    {
+      "test_index": 1962,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9871636629104614,
+      "cnn_uncertainty": 0.03320453315973282,
+      "vlm_pred": 6,
+      "vlm_latency_s": 2.04083829999945,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"The image shows a vascular lesion with a central соскоб\"}\n```"
+    },
+    {
+      "test_index": 286,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9885101318359375,
+      "cnn_uncertainty": 0.031042512506246567,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.1491977000005136,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a blue-white veil, which is characteristic of melanoma\"}\n```"
+    },
+    {
+      "test_index": 346,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.986072301864624,
+      "cnn_uncertainty": 0.03725716844201088,
+      "vlm_pred": 3,
+      "vlm_latency_s": 2.1753987000010966,
+      "vlm_raw": "```json\n{\"class_index\": 3, \"confidence\": 0.95, \"brief_reason\": \"Small, raised, pinkish lesion with a central depression, typical of a dermatofibroma\"}\n```"
+    },
+    {
+      "test_index": 797,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.9825623035430908,
+      "cnn_uncertainty": 0.04184116795659065,
+      "vlm_pred": 6,
+      "vlm_latency_s": 1.9052026999997906,
+      "vlm_raw": "```json\n{\"class_index\": 6, \"confidence\": 0.95, \"brief_reason\": \"Bright red, vascular pattern\"}\n```"
+    },
+    {
+      "test_index": 1162,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.997107744216919,
+      "cnn_uncertainty": 0.009238061495125294,
+      "vlm_pred": 4,
+      "vlm_latency_s": 2.039258599997993,
+      "vlm_raw": "```json\n{\"class_index\": 4, \"confidence\": 0.95, \"brief_reason\": \"Irregular pigmentation with a mix of colors and irregular borders\"}\n```"
+    },
+    {
+      "test_index": 1324,
+      "true_label": 6,
+      "cnn_pred": 6,
+      "cnn_confidence": 0.8488169312477112,
+      "cnn_uncertainty": 0.2588782012462616,
+      "vlm_pred": 5,
+      "vlm_latency_s": 2.343684100000246,
+      "vlm_raw": "```json\n{\"class_index\": 5, \"confidence\": 0.95, \"brief_reason\": \"The lesion appears as a brown, slightly elevated, and slightly irregular spot, which is characteristic of a melanocytic nevus\"}\n```"
+    }
+  ]
+}

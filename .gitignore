@@ -1,0 +1,20 @@
+# Virtual environments & caches
+.venv/
+venv/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Downloaded datasets & large model weights (reproducible via CLI)
+data/
+outputs/checkpoints/
+*.pt
+*.pth
+*.npz
+
+# Keep curated evaluation metrics & figures tracked only if desired; ignore scratch logs
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,240 @@
+"""FastAPI clinical screening workbench backend."""
+
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+from typing import Any
+
+import torch
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from PIL import Image
+
+from medvision_guard.configs import DATASET_SPECS, get_dataset_spec
+from medvision_guard.paths import CHECKPOINTS_DIR, METRICS_DIR, SAMPLES_DIR, configure_local_caches
+from medvision_guard.pipeline import ScreeningEngine, discover_checkpoints
+from medvision_guard.vlm import DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, check_ollama_status
+
+configure_local_caches()
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+app = FastAPI(
+    title="MedVision-Guard API",
+    version="0.1.0",
+    description="Uncertainty-aware and explainable medical image screening workstation.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+_ENGINE_CACHE: dict[str, ScreeningEngine] = {}
+
+
+def _get_engine(run_name: str | None = None) -> ScreeningEngine:
+    checkpoints = discover_checkpoints(CHECKPOINTS_DIR)
+    if not checkpoints:
+        raise HTTPException(
+            status_code=503,
+            detail="尚未检测到已训练的模型权重 (.pt)，请先运行训练脚本生成模型检查点。",
+        )
+
+    selected = checkpoints[0]
+    if run_name:
+        matched = [c for c in checkpoints if c["run_name"] == run_name]
+        if not matched:
+            raise HTTPException(status_code=404, detail=f"未找到模型权重: {run_name}")
+        selected = matched[0]
+    else:
+        # Prefer convnext_tiny weighted_ce on dermamnist if present
+        preferred = [c for c in checkpoints if "convnext_tiny" in c["run_name"]]
+        if preferred:
+            selected = preferred[0]
+
+    key = selected["run_name"]
+    if key not in _ENGINE_CACHE:
+        _ENGINE_CACHE[key] = ScreeningEngine(Path(selected["path"]))
+    return _ENGINE_CACHE[key]
+
+
+@app.get("/")
+def index() -> FileResponse:
+    index_file = STATIC_DIR / "index.html"
+    if not index_file.exists():
+        raise HTTPException(status_code=404, detail="Web UI assets not found.")
+    return FileResponse(index_file)
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    checkpoints = discover_checkpoints(CHECKPOINTS_DIR)
+    ollama_status = check_ollama_status(DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL)
+    return {
+        "status": "ok",
+        "device": "cuda" if torch.cuda.is_available() else "cpu",
+        "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+        "checkpoints_count": len(checkpoints),
+        "ollama": ollama_status,
+    }
+
+
+@app.get("/api/models")
+def list_models() -> dict[str, Any]:
+    checkpoints = discover_checkpoints(CHECKPOINTS_DIR)
+    enriched: list[dict[str, Any]] = []
+    for item in checkpoints:
+        run_name = item["run_name"]
+        metrics_file = METRICS_DIR / f"{run_name}.json"
+        meta: dict[str, Any] = {"run_name": run_name}
+        if metrics_file.exists():
+            data = json.loads(metrics_file.read_text(encoding="utf-8"))
+            meta.update(
+                {
+                    "dataset": data.get("dataset"),
+                    "dataset_display_zh": data.get("dataset_display_zh"),
+                    "arch": data.get("arch"),
+                    "loss": data.get("loss"),
+                    "temperature": data.get("temperature"),
+                    "recommended_threshold": data.get("selective_prediction", {}).get("recommended_threshold_15pct"),
+                    "accuracy": data.get("test_metrics_calibrated", {}).get("accuracy"),
+                    "macro_f1": data.get("test_metrics_calibrated", {}).get("macro_f1"),
+                    "roc_auc": data.get("test_metrics_calibrated", {}).get("roc_auc"),
+                    "ece_after": data.get("test_calibration_after", {}).get("ece"),
+                }
+            )
+        enriched.append(meta)
+
+    datasets = {
+        name: {
+            "display_name_zh": spec.display_name_zh,
+            "modality_zh": spec.modality_zh,
+            "num_classes": spec.num_classes,
+            "class_names_zh": list(spec.class_names_zh),
+            "description_zh": spec.description_zh,
+        }
+        for name, spec in DATASET_SPECS.items()
+    }
+    return {"models": enriched, "datasets": datasets}
+
+
+@app.get("/api/samples")
+def list_samples(dataset: str | None = None) -> dict[str, Any]:
+    manifest = SAMPLES_DIR / "manifest.json"
+    if not manifest.exists():
+        return {"samples": []}
+    records = json.loads(manifest.read_text(encoding="utf-8"))
+    if dataset:
+        records = [r for r in records if r.get("dataset") == dataset.lower()]
+    return {"samples": records}
+
+
+@app.get("/api/sample-image/{sample_id}")
+def get_sample_image(sample_id: str) -> FileResponse:
+    manifest = SAMPLES_DIR / "manifest.json"
+    if not manifest.exists():
+        raise HTTPException(status_code=404, detail="Sample manifest not found.")
+    records = json.loads(manifest.read_text(encoding="utf-8"))
+    match = next((r for r in records if r.get("id") == sample_id), None)
+    if match is None:
+        raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
+    img_path = SAMPLES_DIR / match["filename"]
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Sample image file missing.")
+    return FileResponse(img_path)
+
+
+@app.get("/api/metrics")
+def get_all_metrics() -> dict[str, Any]:
+    runs: list[dict[str, Any]] = []
+    if METRICS_DIR.exists():
+        for file in sorted(METRICS_DIR.glob("*.json")):
+            if file.name.startswith("vlm_benchmark"):
+                continue
+            data = json.loads(file.read_text(encoding="utf-8"))
+            runs.append(
+                {
+                    "run_name": data["run_name"],
+                    "dataset": data["dataset"],
+                    "arch": data["arch"],
+                    "loss": data["loss"],
+                    "temperature": data["temperature"],
+                    "train_time_seconds": data["train_time_seconds"],
+                    "raw": data["test_metrics_raw"],
+                    "calibrated": data["test_metrics_calibrated"],
+                    "ece_before": data["test_calibration_before"]["ece"],
+                    "ece_after": data["test_calibration_after"]["ece"],
+                    "brier_before": data["test_calibration_before"]["brier"],
+                    "brier_after": data["test_calibration_after"]["brier"],
+                    "selective": data["selective_prediction"],
+                }
+            )
+
+    vlm_benchmarks: list[dict[str, Any]] = []
+    if METRICS_DIR.exists():
+        for file in sorted(METRICS_DIR.glob("vlm_benchmark_*.json")):
+            vlm_benchmarks.append(json.loads(file.read_text(encoding="utf-8")))
+
+    return {"runs": runs, "vlm_benchmarks": vlm_benchmarks}
+
+
+@app.post("/api/screen")
+async def screen_scan(
+    file: UploadFile | None = File(default=None),
+    sample_id: str | None = Form(default=None),
+    run_name: str | None = Form(default=None),
+    uncertainty_threshold: float | None = Form(default=None),
+    mc_passes: int = Form(default=8),
+    with_vlm: bool = Form(default=False),
+) -> dict[str, Any]:
+    engine = _get_engine(run_name)
+    ground_truth: dict[str, Any] | None = None
+
+    if file is not None:
+        raw_bytes = await file.read()
+        if not raw_bytes:
+            raise HTTPException(status_code=400, detail="上传的图像为空。")
+        try:
+            image = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"无法解析图像文件: {exc}") from exc
+    elif sample_id:
+        manifest = SAMPLES_DIR / "manifest.json"
+        if not manifest.exists():
+            raise HTTPException(status_code=404, detail="未找到内置测试样本清单。")
+        records = json.loads(manifest.read_text(encoding="utf-8"))
+        match = next((r for r in records if r.get("id") == sample_id), None)
+        if match is None:
+            raise HTTPException(status_code=404, detail=f"未找到示例样本: {sample_id}")
+        img_path = SAMPLES_DIR / match["filename"]
+        if not img_path.exists():
+            raise HTTPException(status_code=404, detail="示例图像文件缺失。")
+        image = Image.open(img_path).convert("RGB")
+        spec = get_dataset_spec(match["dataset"])
+        gt_idx = int(match["true_label"])
+        ground_truth = {
+            "index": gt_idx,
+            "label_en": spec.class_names_en[gt_idx],
+            "label_zh": spec.class_names_zh[gt_idx],
+        }
+    else:
+        raise HTTPException(status_code=400, detail="请上传影像文件或选择一个测试样本。")
+
+    result = engine.screen_image(
+        image=image,
+        uncertainty_threshold=uncertainty_threshold,
+        mc_passes=max(1, min(mc_passes, 25)),
+        with_vlm=with_vlm,
+    )
+    result["ground_truth"] = ground_truth
+    return result

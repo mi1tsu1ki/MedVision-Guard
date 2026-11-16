@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedVision-Guard | 医学影像不确定性拒识与可解释筛查工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">MV</div>
+      <div>
+        <h1>MedVision-Guard</h1>
+        <p>不确定性感知拒识 · Grad-CAM 病灶可解释 · 本地 VLM 协同筛查系统</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span id="gpu-pill" class="pill pill-muted">硬件检测中...</span>
+      <span id="ollama-pill" class="pill pill-muted">VLM 状态检测中...</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="workbench">临床辅助筛查工作台</button>
+    <button class="tab-btn" data-tab="benchmark">模型消融与实验看板</button>
+  </nav>
+
+  <main>
+    <section id="tab-workbench" class="tab-panel active">
+      <div class="grid-layout">
+        <aside class="card control-panel">
+          <h2>1. 模型与安全门控参数</h2>
+
+          <label class="field">
+            <span>选择已校准模型权重</span>
+            <select id="model-select"></select>
+          </label>
+          <p id="model-meta" class="hint-box">正在加载模型信息...</p>
+
+          <label class="field">
+            <span>拒识不确定性阈值 τ：<strong id="threshold-val">0.35</strong></span>
+            <input id="threshold-slider" type="range" min="0.05" max="0.90" step="0.01" value="0.35" />
+            <small>综合不确定性 U ≥ τ 时自动拒识并转交专科医师复核</small>
+          </label>
+
+          <label class="field">
+            <span>MC Dropout 随机采样次数：<strong id="mc-val">8</strong></span>
+            <input id="mc-slider" type="range" min="1" max="16" step="1" value="8" />
+          </label>
+
+          <label class="toggle-row">
+            <input id="vlm-toggle" type="checkbox" />
+            <span>协同调用本地 Ollama VLM 生成临床参考说明</span>
+          </label>
+
+          <hr />
+
+          <h2>2. 输入医学影像</h2>
+          <div id="dropzone" class="dropzone">
+            <input id="file-input" type="file" accept="image/*" hidden />
+            <p>拖拽影像到此，或 <button id="pick-file-btn" type="button" class="link-btn">点击选择本地图片</button></p>
+            <small id="file-name">支持皮肤镜图像、胸片或 PNG/JPG 格式医学影像</small>
+          </div>
+
+          <div class="samples-header">
+            <span>或点击内置真实测试集样本：</span>
+            <button id="refresh-samples-btn" type="button" class="mini-btn">刷新</button>
+          </div>
+          <div id="samples-grid" class="samples-grid"></div>
+
+          <button id="run-btn" type="button" class="primary-btn" disabled>执行不确定性筛查与热力图分析</button>
+        </aside>
+
+        <section class="card result-panel">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-icon">+</div>
+            <h3>请上传医学影像或从左侧点击一个测试样本</h3>
+            <p>系统将依次完成：Temperature 温度缩放校准、MC Dropout 不确定性估计、安全拒识门控判断与 Grad-CAM 病灶定位。</p>
+          </div>
+
+          <div id="result-content" class="hidden">
+            <div id="decision-banner" class="decision-banner">
+              <div>
+                <span id="decision-tag" class="decision-tag">AUTO_ACCEPTED</span>
+                <h2 id="decision-title">分析结果</h2>
+              </div>
+              <div class="pred-summary">
+                <div id="pred-label-zh" class="pred-main">-</div>
+                <div id="gt-badge" class="gt-badge hidden"></div>
+              </div>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric-box">
+                <span>校准后置信度</span>
+                <strong id="m-conf">-</strong>
+              </div>
+              <div class="metric-box">
+                <span>综合不确定性 U</span>
+                <strong id="m-unc">-</strong>
+              </div>
+              <div class="metric-box">
+                <span>归一化预测熵</span>
+                <strong id="m-ent">-</strong>
+              </div>
+              <div class="metric-box">
+                <span>MC Dropout BALD</span>
+                <strong id="m-bald">-</strong>
+              </div>
+            </div>
+
+            <div class="visuals-row">
+              <div class="img-card">
+                <div class="img-header">输入医学影像 (224×224)</div>
+                <img id="img-input" alt="输入医学影像" />
+              </div>
+              <div class="img-card">
+                <div class="img-header">
+                  <span>Grad-CAM 病灶定位热力图</span>
+                  <small id="cam-stats">-</small>
+                </div>
+                <img id="img-cam" alt="Grad-CAM 叠加图" />
+              </div>
+            </div>
+
+            <div class="probs-section">
+              <h3>各类别校准后概率分布</h3>
+              <div id="probs-bars" class="probs-bars"></div>
+            </div>
+
+            <div id="vlm-section" class="vlm-section hidden">
+              <div class="vlm-header">
+                <h3>本地多模态大模型临床辅助说明</h3>
+                <small id="vlm-meta">-</small>
+              </div>
+              <pre id="vlm-text" class="vlm-text"></pre>
+            </div>
+
+            <p class="disclaimer">
+              医学免责声明：本系统为课程研究与辅助筛查原型，所有输出及热力图仅用于临床决策参考，不能替代执业医师的正式诊断。
+            </p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="tab-benchmark" class="tab-panel">
+      <div class="card">
+        <h2>真实测试集定量对比与消融实验结果</h2>
+        <p class="subtitle">所有指标均在本地 RTX 4060 实测生成，包含标准交叉熵与类别平衡损失消融、多骨干对比、Temperature Scaling 校准及 15% 不确定性拒识收益。</p>
+        <div class="table-wrap">
+          <table id="runs-table">
+            <thead>
+              <tr>
+                <th>实验配置</th>
+                <th>数据集</th>
+                <th>Accuracy</th>
+                <th>Macro-F1</th>
+                <th>ROC-AUC</th>
+                <th>ECE (校准前 → 后)</th>
+                <th>AURC ↓</th>
+                <th>15%拒识后准确率</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h2>专有视觉模型 vs 本地通用多模态大模型 (Qwen2.5-VL-7B) 分层对比</h2>
+        <div class="table-wrap">
+          <table id="vlm-table">
+            <thead>
+              <tr>
+                <th>数据集</th>
+                <th>抽样数</th>
+                <th>专有微调模型</th>
+                <th>专有模型 Acc / Macro-F1</th>
+                <th>本地 VLM 模型</th>
+                <th>VLM Zero-shot Acc / F1</th>
+                <th>平均单图耗时 (专有 vs VLM)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

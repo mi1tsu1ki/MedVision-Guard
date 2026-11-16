@@ -1,0 +1,145 @@
+# MedVision-Guard
+
+**融合不确定性拒识与病灶可视化的医学影像智能辅助筛查系统**  
+*Uncertainty-Aware and Explainable Medical Image Screening Workstation*
+
+MedVision-Guard 是一个面向《医学人工智能导论》课程设计与开源发布的端到端医学影像辅助筛查原型系统。针对传统医学图像分类模型在面对长尾类别、边界模糊样本时普遍存在的**过度自信（Overconfidence）**与**黑盒不可解释**问题，本系统将**类别平衡损失优化、后验温度缩放校准（Temperature Scaling）、MC Dropout 认知不确定性估计、选择性拒识门控（Selective Abstention）、Grad-CAM 病灶定位热力图**以及**本地多模态大模型（Ollama Qwen2.5-VL-7B）临床辅助说明**整合为可复现工程管线与可视化 Web 工作台。
+
+---
+
+## 核心特性
+
+1. **多骨干与类别不平衡建模**：统一支持 `ResNet50`、`DenseNet121`、`ConvNeXt-Tiny`，并在重度长尾数据集（`DermaMNIST`）上提供 `CE` / `Weighted-CE` / `Focal Loss` 严格消融对比。
+2. **概率校准与双重不确定性估计**：在独立验证集上通过 `L-BFGS` 拟合最优温度参数 $T$ 降低校准误差（ECE / Brier / NLL），结合 MC Dropout 多次随机前向采样计算预测熵（Entropy）与认知不确定性（BALD Mutual Information）。
+3. **临床安全拒识门控（Selective Abstention）**：当样本综合不确定性评分 $U \ge \tau$ 时主动拒识并标记为「建议专科医师复核」，生成准确率-拒识率曲线（ARC）与风险-覆盖率曲线（AURC）。
+4. **原生 Grad-CAM 病灶可解释性**：实时输出 224×224 热力图叠加影像，计算高关注区域占比与峰值坐标，辅助医生核查模型关注部位是否贴合病灶。
+5. **本地 VLM 协同与同集定量对比**：支持通过本地 Ollama 调用 `Qwen2.5-VL-7B` 为高不确定性样本生成结构化中文辅助观察建议（离线自动降级不影响核心筛查），并提供与专有视觉模型的同测试子集精度与耗时对比基准。
+6. **开箱即用 Web 筛查工作台**：基于 FastAPI + 原生响应式前端，支持自定义权重切换、$\tau$ 阈值实时调节、拖拽上传及内置真实测试样本一键演示。
+
+---
+
+## 支持数据集与模态
+
+| 数据集 | 临床模态 | 类别数 | 样本规模 (Train / Val / Test) | 临床高危关注类别 |
+| :--- | :--- | :---: | :---: | :--- |
+| **DermaMNIST (HAM10000)** | 皮肤镜彩色影像 (RGB) | 7 | 7,007 / 1,003 / 2,005 | 光化性角化病 (AKIEC)、基底细胞癌 (BCC)、恶性黑色素瘤 (MEL) |
+| **PneumoniaMNIST** | 儿科胸部 X 光正位片 | 2 | 4,708 / 524 / 624 | 肺炎影像表现 (Pneumonia) |
+
+---
+
+## 目录结构
+
+```text
+medvision-guard/
+├── app/
+│   ├── server.py                # FastAPI 推理与实验看板服务
+│   └── static/                  # 临床筛查工作台前端 (HTML/CSS/JS)
+├── scripts/
+│   ├── run_experiments.py       # 一键运行全套对比与消融实验
+│   ├── benchmark_vlm.py         # 本地 Ollama Qwen2.5-VL-7B 分层对比评测
+│   ├── export_samples.py        # 导出真实测试集演示样本
+│   └── generate_figures.py      # 基于真实实验 JSON 生成高精度图表
+├── src/medvision_guard/
+│   ├── configs.py               # 数据集与高危类别注册表
+│   ├── paths.py                 # 路径与本地缓存隔离配置
+│   ├── data.py                  # MedMNIST 224x224 加载与数据增强
+│   ├── models.py                # ResNet50 / DenseNet121 / ConvNeXt-Tiny 工厂
+│   ├── losses.py                # CE / Weighted-CE / Focal Loss
+│   ├── train.py                 # AMP 混合精度训练与评估主流程
+│   ├── uncertainty.py           # Temperature Scaling、ECE、MC Dropout、ARC/AURC
+│   ├── explain.py               # 原生 PyTorch Grad-CAM 实现
+│   ├── vlm.py                   # Ollama VLM 客户端与结构化解析器
+│   ├── pipeline.py              # 端到端筛查推理引擎
+│   └── cli.py                   # 命令行入口
+├── tests/                       # 单元测试与 API 集成测试
+├── requirements.txt
+├── pyproject.toml
+└── start_web.bat                # Windows 一键启动 Web 工作台
+```
+
+---
+
+## 快速安装与使用
+
+### 1. 环境准备（Python 3.10+）
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 安装 CUDA 版 PyTorch（如为纯 CPU 环境可省略 --index-url）
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+pip install -r requirements.txt
+pip install -e .
+```
+
+### 2. 训练单模型或复现全套消融实验
+
+```powershell
+# 训练单个模型（首次运行会自动下载 MedMNIST 224x224 至 ./data）
+python -m medvision_guard.cli train --dataset dermamnist --arch convnext_tiny --loss weighted_ce --epochs 12
+
+# 或一键复现全部对比与消融实验
+python scripts/run_experiments.py
+
+# 导出 Web 演示样本并生成实验分析图表
+python scripts/export_samples.py
+python scripts/generate_figures.py
+```
+
+### 3. 可选：本地 Ollama VLM 协同与评测
+
+确保本机 Ollama 已拉取视觉模型（如 `ollama pull qwen2.5vl:7b`）并在 `http://127.0.0.1:11434` 运行：
+
+```powershell
+python scripts/benchmark_vlm.py --dataset dermamnist --run-name dermamnist_convnext_tiny_weighted_ce_s42 --per-class 15
+```
+
+### 4. 启动 Web 筛查工作台与运行测试
+
+```powershell
+# 启动服务后浏览器访问 http://127.0.0.1:8000（Windows 也可直接双击 start_web.bat）
+python -m medvision_guard.cli serve --host 127.0.0.1 --port 8000
+
+# 运行单元测试与接口测试
+pytest -v
+```
+
+---
+
+## 免责声明
+
+本项目为《医学人工智能导论》课程开源研究原型，所有预测输出、不确定性评分、Grad-CAM 热力图及大语言模型辅助说明仅用于技术演示与临床决策辅助参考，不能替代执业医师的专业诊断。
+
+---
+
+## 实测基准结果（RTX 4060 Laptop 8GB）
+
+在 MedMNIST v2 官方统一划分测试集上的实测性能（温度缩放 + MC Dropout 校准后）：
+
+| 数据集 | 架构 / 损失函数 | Accuracy | Balanced Acc | Macro-F1 | ROC-AUC | ECE (校准前 → 后) | 15% 拒识后准确率 | 误诊拦截率 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| DermaMNIST | ResNet50 / CE | 90.67% | 83.06% | 84.14% | 0.9884 | 0.0541 → 0.0137 | 95.94% | 62.57% |
+| DermaMNIST | ResNet50 / Weighted-CE | 90.37% | 84.10% | 85.33% | 0.9879 | 0.0427 → 0.0163 | 95.82% | 62.69% |
+| DermaMNIST | ResNet50 / Focal | 89.18% | 82.66% | 82.93% | 0.9832 | 0.0391 → 0.0202 | 94.49% | 56.22% |
+| DermaMNIST | DenseNet121 / Weighted-CE | 90.07% | 82.49% | 83.55% | 0.9876 | 0.0296 → 0.0168 | 95.24% | 58.79% |
+| **DermaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **91.57%** | **87.41%** | **87.34%** | **0.9897** | 0.0368 → **0.0142** | **96.64%** | **65.68%** |
+| PneumoniaMNIST | ResNet50 / Weighted-CE | 94.23% | 92.39% | 93.64% | 0.9891 | 0.0437 → 0.0370 | 97.90% | 69.44% |
+| **PneumoniaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **95.67%** | **94.32%** | **95.28%** | **0.9955** | 0.0345 → **0.0298** | **98.66%** | **74.07%** |
+
+### 同测试子集配对对比：专有微调模型 vs 本地通用多模态大模型 (`Qwen2.5-VL-7B`)
+
+在 `DermaMNIST`（7 类各 15 张，共 105 张）与 `PneumoniaMNIST`（2 类各 40 张，共 80 张）分层平衡子集上的实测对比：
+
+| 测试子集 | 样本数 | 模型方案 | 准确率 Acc | Macro-F1 | 平均单图耗时 |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| DermaMNIST 平衡子集 | 105 | **ConvNeXt-Tiny（微调+MC+Grad-CAM）** | **85.71%** | **85.78%** | **0.153s** |
+| DermaMNIST 平衡子集 | 105 | Ollama `qwen2.5vl:7b`（Zero-shot） | 23.81% | 18.81% | 2.327s |
+| PneumoniaMNIST 平衡子集 | 80 | **ConvNeXt-Tiny（微调+MC+Grad-CAM）** | **96.25%** | **96.24%** | **0.154s** |
+| PneumoniaMNIST 平衡子集 | 80 | Ollama `qwen2.5vl:7b`（Zero-shot） | 51.25% | 36.05% | 1.909s |
+
+### 典型实验可视化
+
+![Accuracy-Rejection Curve](outputs/figures/fig_selective_arc.png)
+![Grad-CAM and Uncertainty Cases](outputs/figures/fig_gradcam_cases.png)
+![Domain Model vs Local VLM](outputs/figures/fig_vlm_comparison.png)

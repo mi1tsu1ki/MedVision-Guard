@@ -1,0 +1,824 @@
+{
+  "dataset": "pneumoniamnist",
+  "subset_size": 80,
+  "per_class": 40,
+  "seed": 42,
+  "domain_model": {
+    "run_name": "pneumoniamnist_convnext_tiny_weighted_ce_s42",
+    "arch": "convnext_tiny",
+    "accuracy": 0.9625,
+    "balanced_accuracy": 0.9625,
+    "macro_f1": 0.9624471913628541,
+    "mean_latency_seconds": 0.1536604687498766
+  },
+  "vlm_model": {
+    "model_name": "qwen2.5vl:7b",
+    "accuracy": 0.5125,
+    "macro_f1_valid": 0.3605246976839517,
+    "parse_failures": 0,
+    "parse_failure_rate": 0.0,
+    "mean_latency_seconds": 1.90898465125033
+  },
+  "records": [
+    {
+      "test_index": 481,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9906638860702515,
+      "cnn_uncertainty": 0.05290095508098602,
+      "vlm_pred": 0,
+      "vlm_latency_s": 7.5432593000005,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 54,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9680030345916748,
+      "cnn_uncertainty": 0.1440001279115677,
+      "vlm_pred": 0,
+      "vlm_latency_s": 2.350122799998644,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 531,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9848422408103943,
+      "cnn_uncertainty": 0.07895790785551071,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8423456999989867,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 93,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9922580122947693,
+      "cnn_uncertainty": 0.045233406126499176,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8274764999987383,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 43,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9878466725349426,
+      "cnn_uncertainty": 0.0658426433801651,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.828837699998985,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 529,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9536113739013672,
+      "cnn_uncertainty": 0.1922907680273056,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8312541999985115,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 540,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9933983087539673,
+      "cnn_uncertainty": 0.03956081345677376,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8463626999982807,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 55,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.98050856590271,
+      "cnn_uncertainty": 0.096896231174469,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.81283650000114,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 255,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9917867183685303,
+      "cnn_uncertainty": 0.0475301519036293,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8287053000021842,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 372,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9938675165176392,
+      "cnn_uncertainty": 0.037174735218286514,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8446092999984103,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 313,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9758200645446777,
+      "cnn_uncertainty": 0.1152622178196907,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8249861000003875,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 50,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9953007102012634,
+      "cnn_uncertainty": 0.02966320514678955,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.824714700000186,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 237,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9909501075744629,
+      "cnn_uncertainty": 0.05154474079608917,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8362134999988484,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 375,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9972000122070312,
+      "cnn_uncertainty": 0.019036222249269485,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8094306000020879,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 519,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9873096942901611,
+      "cnn_uncertainty": 0.06823395192623138,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8231559000014386,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 67,
+      "true_label": 0,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9955401420593262,
+      "cnn_uncertainty": 0.02837078645825386,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8448132000012265,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 123,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9672865867614746,
+      "cnn_uncertainty": 0.14653390645980835,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8105839000018022,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 384,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9833183884620667,
+      "cnn_uncertainty": 0.08538500964641571,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.825027000002592,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 565,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9856701493263245,
+      "cnn_uncertainty": 0.07540572434663773,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8496842000022298,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 472,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9971292614936829,
+      "cnn_uncertainty": 0.01944977603852749,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8144833000005747,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 386,
+      "true_label": 0,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9713766574859619,
+      "cnn_uncertainty": 0.13185438513755798,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8304538000011235,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 278,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9892927408218384,
+      "cnn_uncertainty": 0.0592874214053154,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.846101600000111,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 220,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9961538314819336,
+      "cnn_uncertainty": 0.02500220015645027,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8232396999992488,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 620,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9527084827423096,
+      "cnn_uncertainty": 0.19515781104564667,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8212327000001096,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 391,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.8923465609550476,
+      "cnn_uncertainty": 0.3579968214035034,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8387789000007615,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 505,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.626400351524353,
+      "cnn_uncertainty": 0.7504672408103943,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8193103000012343,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 392,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9943365454673767,
+      "cnn_uncertainty": 0.03475505858659744,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8279916999999841,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 273,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9912582039833069,
+      "cnn_uncertainty": 0.0500754714012146,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.9125640999991447,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 456,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9905290603637695,
+      "cnn_uncertainty": 0.05353735014796257,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8574718000018038,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 91,
+      "true_label": 0,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9627367854118347,
+      "cnn_uncertainty": 0.162282332777977,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8248074000002816,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 577,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.5319309234619141,
+      "cnn_uncertainty": 0.8119106292724609,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.832821400003013,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 194,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9941500425338745,
+      "cnn_uncertainty": 0.03572120890021324,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8305001000007906,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 147,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9554259181022644,
+      "cnn_uncertainty": 0.18647609651088715,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8288619999984803,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 433,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9880827069282532,
+      "cnn_uncertainty": 0.06478441506624222,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.825086900000315,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 332,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9878804683685303,
+      "cnn_uncertainty": 0.06569153070449829,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8345988000000943,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 339,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.6852203011512756,
+      "cnn_uncertainty": 0.6942719221115112,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.834279400001833,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 411,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9891810417175293,
+      "cnn_uncertainty": 0.059800345450639725,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8134675000001153,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 222,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9977447986602783,
+      "cnn_uncertainty": 0.015790600329637527,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8272297000003164,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 243,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9861593842506409,
+      "cnn_uncertainty": 0.07328534871339798,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.843773600001441,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 523,
+      "true_label": 0,
+      "cnn_pred": 0,
+      "cnn_confidence": 0.9894500970840454,
+      "cnn_uncertainty": 0.05856335535645485,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8198929999998654,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 434,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9985179305076599,
+      "cnn_uncertainty": 0.010961015708744526,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8249876999980188,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 360,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9992185235023499,
+      "cnn_uncertainty": 0.006249167490750551,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8388913000017055,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 488,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.997765839099884,
+      "cnn_uncertainty": 0.015663014724850655,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8197579000006954,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 603,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9989529848098755,
+      "cnn_uncertainty": 0.008085031993687153,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8197569000003568,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 608,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9681684970855713,
+      "cnn_uncertainty": 0.14341287314891815,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8400503999982902,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 534,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.993687093257904,
+      "cnn_uncertainty": 0.03809615224599838,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8146827000018675,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 474,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.998937726020813,
+      "cnn_uncertainty": 0.008187822066247463,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.813275700002123,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 129,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9986453056335449,
+      "cnn_uncertainty": 0.010133621282875538,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.837975099999312,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 90,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9983100891113281,
+      "cnn_uncertainty": 0.012290304526686668,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.812956400000985,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 467,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9983162879943848,
+      "cnn_uncertainty": 0.012250988744199276,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8142473000007158,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 443,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9986356496810913,
+      "cnn_uncertainty": 0.0101962611079216,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8583701999996265,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 478,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9986338019371033,
+      "cnn_uncertainty": 0.010208657011389732,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8312197999985074,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 499,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9991674423217773,
+      "cnn_uncertainty": 0.0066077327355742455,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8047981999989133,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 261,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9971362352371216,
+      "cnn_uncertainty": 0.019409626722335815,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8394368999979633,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 17,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9967144727706909,
+      "cnn_uncertainty": 0.0218439232558012,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8207316000007268,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 405,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9987627267837524,
+      "cnn_uncertainty": 0.009360656142234802,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8266240000011749,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 167,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9990037083625793,
+      "cnn_uncertainty": 0.007739686407148838,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8435731999998097,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 99,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9989745616912842,
+      "cnn_uncertainty": 0.007938429713249207,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8258144999999786,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 407,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9982114434242249,
+      "cnn_uncertainty": 0.012912306934595108,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8172474000020884,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 192,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9983485341072083,
+      "cnn_uncertainty": 0.012046425603330135,
+      "vlm_pred": 1,
+      "vlm_latency_s": 1.8756842000002507,
+      "vlm_raw": "```json\n{\"class_index\": 1, \"confidence\": 0.95, \"brief_reason\": \"Increased lung markings and possible consolidation\"}\n```"
+    },
+    {
+      "test_index": 489,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.999058187007904,
+      "cnn_uncertainty": 0.007366395089775324,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8585482000016782,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 381,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.949617862701416,
+      "cnn_uncertainty": 0.20484541356563568,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8350552999982028,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 495,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9925727844238281,
+      "cnn_uncertainty": 0.04368460178375244,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8312870999980078,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 53,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9970400333404541,
+      "cnn_uncertainty": 0.01996944472193718,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8348584000013943,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 289,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9988371729850769,
+      "cnn_uncertainty": 0.008864706382155418,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.849522699998488,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 238,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.998773992061615,
+      "cnn_uncertainty": 0.009285696782171726,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8203382000028796,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 609,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9987735748291016,
+      "cnn_uncertainty": 0.009287899360060692,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8318299000020488,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 532,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9986969828605652,
+      "cnn_uncertainty": 0.00979454442858696,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8464955999988888,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 318,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9985264539718628,
+      "cnn_uncertainty": 0.01090618409216404,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8307491000014124,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 342,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9989703297615051,
+      "cnn_uncertainty": 0.007967054843902588,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8271896000005654,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 95,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9984414577484131,
+      "cnn_uncertainty": 0.011453389190137386,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8458282999999938,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 352,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9988844394683838,
+      "cnn_uncertainty": 0.008547949604690075,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8109969999968598,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 256,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9989162683486938,
+      "cnn_uncertainty": 0.008333327248692513,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8213606999997864,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 591,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9982480406761169,
+      "cnn_uncertainty": 0.012682255357503891,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.843918600003235,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 295,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9988504648208618,
+      "cnn_uncertainty": 0.008775596506893635,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.818228400003136,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 180,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9484381079673767,
+      "cnn_uncertainty": 0.20849333703517914,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.818219600001612,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 4,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.998670756816864,
+      "cnn_uncertainty": 0.009966676123440266,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.843362999999954,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 486,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9990288615226746,
+      "cnn_uncertainty": 0.007567413616925478,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8101810999978625,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 155,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.998725414276123,
+      "cnn_uncertainty": 0.009606827981770039,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8067554000008386,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    },
+    {
+      "test_index": 477,
+      "true_label": 1,
+      "cnn_pred": 1,
+      "cnn_confidence": 0.9989697933197021,
+      "cnn_uncertainty": 0.007970874197781086,
+      "vlm_pred": 0,
+      "vlm_latency_s": 1.8425977000006242,
+      "vlm_raw": "```json\n{\"class_index\": 0, \"confidence\": 0.95, \"brief_reason\": \"No signs of pneumonia\"}\n```"
+    }
+  ]
+}
