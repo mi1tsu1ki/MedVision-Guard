@@ -36,8 +36,12 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
         ckpt_path,
     )
 
+    metrics_dir = tmp_path / "metrics"
+    metrics_dir.mkdir(parents=True)
+    (metrics_dir / "summary.json").write_text('[{"run_name": "dummy"}]', encoding="utf-8")
+
     monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
-    monkeypatch.setattr(server, "METRICS_DIR", tmp_path / "metrics")
+    monkeypatch.setattr(server, "METRICS_DIR", metrics_dir)
     monkeypatch.setattr(server, "SAMPLES_DIR", tmp_path / "samples")
     server._ENGINE_CACHE.clear()
 
@@ -45,6 +49,10 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
     health_resp = client.get("/api/health")
     assert health_resp.status_code == 200
     assert health_resp.json()["checkpoints_count"] == 1
+
+    metrics_resp = client.get("/api/metrics")
+    assert metrics_resp.status_code == 200
+    assert metrics_resp.json() == {"runs": [], "vlm_benchmarks": []}
 
     models_resp = client.get("/api/models")
     assert models_resp.status_code == 200

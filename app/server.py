@@ -159,9 +159,11 @@ def get_all_metrics() -> dict[str, Any]:
     runs: list[dict[str, Any]] = []
     if METRICS_DIR.exists():
         for file in sorted(METRICS_DIR.glob("*.json")):
-            if file.name.startswith("vlm_benchmark"):
+            if file.name == "summary.json" or file.name.startswith("vlm_benchmark"):
                 continue
             data = json.loads(file.read_text(encoding="utf-8"))
+            if not isinstance(data, dict) or "run_name" not in data:
+                continue
             runs.append(
                 {
                     "run_name": data["run_name"],
