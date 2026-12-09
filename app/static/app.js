@@ -96,8 +96,12 @@ async function loadHealth() {
       const vramGb = hw.vram_total_mb ? ` (${(hw.vram_total_mb / 1024).toFixed(1)} GB)` : "";
       els.gpuPill.textContent = `GPU: ${data.gpu_name}${vramGb}`;
       els.gpuPill.className = "pill pill-ok";
+    } else if (data.device === "mps") {
+      const ramGb = hw.unified_memory_mb ? ` (${Math.round(hw.unified_memory_mb / 1024)} GB)` : "";
+      els.gpuPill.textContent = `Apple MPS: ${data.gpu_name}${ramGb}`;
+      els.gpuPill.className = "pill pill-ok";
     } else {
-      els.gpuPill.textContent = `运行设备: CPU (${hw.cpu_count || "-"} 线程)`;
+      els.gpuPill.textContent = `运行设备: ${data.gpu_name || "CPU"} (${hw.cpu_count || "-"} 线程)`;
       els.gpuPill.className = "pill pill-muted";
     }
 

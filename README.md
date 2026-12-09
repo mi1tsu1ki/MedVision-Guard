@@ -14,7 +14,7 @@ MedVision-Guard 是一个面向《医学人工智能导论》课程设计与开�
 3. **临床安全拒识门控（Selective Abstention）**：当样本综合不确定性评分 $U \ge \tau$ 时主动拒识并标记为「建议专科医师复核」，生成准确率-拒识率曲线（ARC）与风险-覆盖率曲线（AURC）。
 4. **原生 Grad-CAM 病灶可解释性**：实时输出 224×224 热力图叠加影像，计算高关注区域占比与峰值坐标，辅助医生核查模型关注部位是否贴合病灶。
 5. **本地 VLM 协同与同集定量对比**：支持通过本地 Ollama 结合显存大小自动匹配并调用适用的视觉大模型（如 8GB 显存下自动选择 `Qwen2.5-VL-7B`，离线状态自动优雅降级不影响核心筛查），并提供与专有视觉模型的同测试子集精度与耗时对比基准。
-6. **硬件自适应推理与开箱即用 Web 工作台**：自动侦测本机 GPU/VRAM/CPU 算力以匹配视觉骨干与 MC 采样次数（GPU 优选 `ConvNeXt-Tiny` / `M=8`，纯 CPU 自动切换轻量 `DenseNet121` / `M=4`）；基于 FastAPI + 原生响应式前端提供自定义权重切换、$\tau$ 阈值实时调节、Grad-CAM 显影滑杆、内置测试样本及 7 张实验图表放大看板。
+6. **跨平台硬件自适应与开箱即用 Web 工作台**：自动侦测本机算力（NVIDIA CUDA GPU / Apple Silicon MPS 统一内存 / 纯 CPU）以匹配视觉骨干、MC 采样次数与显存匹配的 Ollama VLM（高配 CUDA / 16GB+ Apple MPS 优选 `ConvNeXt-Tiny` + `M=8`，8GB Apple MPS / 紧凑显卡 / 纯 CPU 优先推荐轻量 `DenseNet121`）；提供 `start_web.bat`（Windows）与 `start_web.sh`（macOS / Linux）一键启动及 7 张实验图表放大看板。
 
 ---
 
@@ -57,7 +57,8 @@ medvision-guard/
 ├── tests/                       # 单元测试与 API 集成测试
 ├── requirements.txt
 ├── pyproject.toml
-└── start_web.bat                # Windows 一键启动 Web 工作台
+├── start_web.bat                # Windows 一键启动 Web 工作台
+└── start_web.sh                 # macOS (Apple Silicon / Intel) & Linux 启动脚本
 ```
 
 ---
@@ -67,11 +68,19 @@ medvision-guard/
 ### 1. 环境准备（Python 3.10+）
 
 ```powershell
+# Windows (PowerShell)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 安装 CUDA 版 PyTorch（如为纯 CPU 环境可省略 --index-url）
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+pip install -r requirements.txt
+pip install -e .
+```
+
+```bash
+# macOS (Apple Silicon M1/M2/M3/M4 原生 MPS 加速 / Intel) 或纯 CPU 环境
+python3 -m venv .venv
+source .venv/bin/activate
+pip install torch torchvision
 pip install -r requirements.txt
 pip install -e .
 ```
@@ -109,7 +118,8 @@ python scripts/benchmark_vlm.py --dataset dermamnist --run-name dermamnist_convn
 ### 4. 启动 Web 筛查工作台与运行测试
 
 ```powershell
-# 启动服务后浏览器访问 http://127.0.0.1:8000（Windows 也可直接双击 start_web.bat）
+# 启动服务后浏览器访问 http://127.0.0.1:8000
+# Windows 可双击 start_web.bat；macOS / Linux 可运行 bash start_web.sh
 python -m medvision_guard.cli serve --host 127.0.0.1 --port 8000
 
 # 运行单元测试与接口测试

@@ -17,6 +17,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 
 from .configs import get_dataset_spec
 from .data import build_dataloaders
+from .hardware import select_torch_device
 from .losses import build_loss
 from .models import build_model
 from .paths import CHECKPOINTS_DIR, METRICS_DIR, configure_local_caches
@@ -66,7 +67,7 @@ def train_and_evaluate(
     spec = get_dataset_spec(dataset)
     run_name = make_run_name(spec.name, arch, loss_name, seed=seed)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = select_torch_device()
     use_amp = device.type == "cuda"
 
     train_loader, val_loader, test_loader, data_stats = build_dataloaders(
@@ -220,7 +221,11 @@ def train_and_evaluate(
         "mc_passes": mc_passes,
         "seed": seed,
         "device": str(device),
-        "gpu_name": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
+        "gpu_name": (
+            torch.cuda.get_device_name(0)
+            if device.type == "cuda"
+            else ("Apple Silicon MPS" if device.type == "mps" else "cpu")
+        ),
         "num_parameters": num_params,
         "train_time_seconds": float(train_elapsed),
         "dataset_stats": {

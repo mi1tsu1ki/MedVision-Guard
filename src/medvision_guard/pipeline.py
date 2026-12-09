@@ -14,6 +14,7 @@ from PIL import Image
 from .configs import DatasetSpec, get_dataset_spec
 from .data import build_eval_transform
 from .explain import GradCAM, pil_to_base64_png, render_gradcam_overlay
+from .hardware import select_torch_device
 from .models import build_model, set_mc_dropout_mode
 from .paths import CHECKPOINTS_DIR, configure_local_caches
 from .uncertainty import compute_uncertainty_scores
@@ -30,7 +31,7 @@ class ScreeningEngine:
     ) -> None:
         configure_local_caches()
         self.checkpoint_path = Path(checkpoint_path)
-        self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or select_torch_device()
 
         payload = torch.load(self.checkpoint_path, map_location="cpu", weights_only=True)
         self.run_name: str = payload["run_name"]

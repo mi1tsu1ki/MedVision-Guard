@@ -27,5 +27,7 @@ def configure_local_caches() -> None:
     TORCH_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("TORCH_HOME", str(TORCH_CACHE_DIR))
     os.environ.setdefault("HF_HOME", str(CACHE_DIR / "hf"))
+    # Allow seamless CPU fallback for any PyTorch op unsupported on Apple Silicon MPS.
+    os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
     for directory in (DATA_DIR, CHECKPOINTS_DIR, METRICS_DIR, FIGURES_DIR, SAMPLES_DIR):
         directory.mkdir(parents=True, exist_ok=True)

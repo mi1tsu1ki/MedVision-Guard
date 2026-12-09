@@ -12,16 +12,55 @@ from medvision_guard.hardware import (
     is_vision_ollama_model,
     select_best_ollama_vlm,
     select_recommended_checkpoint,
+    select_torch_device,
 )
 
 
 def test_detect_hardware_cpu_fallback() -> None:
-    with patch("medvision_guard.hardware.torch.cuda.is_available", return_value=False):
+    with (
+        patch("medvision_guard.hardware.torch.cuda.is_available", return_value=False),
+        patch("medvision_guard.hardware.is_mps_available", return_value=False),
+    ):
         hw = detect_hardware_profile()
     assert hw["device"] == "cpu"
     assert hw["tier"] == "cpu"
     assert hw["preferred_arch_order"][0] == "densenet121"
     assert hw["recommended_mc_passes"] == 4
+
+
+def test_detect_hardware_macos_apple_silicon_mps_tiers() -> None:
+    with (
+        patch("medvision_guard.hardware.torch.cuda.is_available", return_value=False),
+        patch("medvision_guard.hardware.is_mps_available", return_value=True),
+        patch("medvision_guard.hardware._get_macos_chip_name", return_value="Apple M3 Pro"),
+        patch("medvision_guard.hardware._get_system_memory_mb", return_value=18432),
+    ):
+        hw_18gb = detect_hardware_profile()
+        assert select_torch_device().type == "mps"
+    assert hw_18gb["device"] == "mps"
+    assert hw_18gb["tier"] == "mps_high"
+    assert hw_18gb["gpu_name"] == "Apple M3 Pro"
+    assert hw_18gb["preferred_arch_order"][0] == "convnext_tiny"
+    assert hw_18gb["recommended_mc_passes"] == 8
+
+    with (
+        patch("medvision_guard.hardware.torch.cuda.is_available", return_value=False),
+        patch("medvision_guard.hardware.is_mps_available", return_value=True),
+        patch("medvision_guard.hardware._get_macos_chip_name", return_value="Apple M1"),
+        patch("medvision_guard.hardware._get_system_memory_mb", return_value=8192),
+    ):
+        hw_8gb = detect_hardware_profile()
+    assert hw_8gb["tier"] == "mps_compact"
+    assert hw_8gb["preferred_arch_order"][0] == "densenet121"
+    assert hw_8gb["recommended_mc_passes"] == 6
+
+    tags = [
+        {"name": "qwen2.5vl:3b", "size": int(2.6 * 1024**3), "details": {"families": ["qwen25vl"], "parameter_size": "3.1B"}},
+        {"name": "qwen2.5vl:7b", "size": int(5.56 * 1024**3), "details": {"families": ["qwen25vl"], "parameter_size": "8.3B"}},
+        {"name": "qwen2.5vl:32b", "size": int(19.0 * 1024**3), "details": {"families": ["qwen25vl"], "parameter_size": "32.8B"}},
+    ]
+    assert select_best_ollama_vlm(tags, hw_18gb)["selected_vlm"] == "qwen2.5vl:7b"
+    assert select_best_ollama_vlm(tags, hw_8gb)["selected_vlm"] == "qwen2.5vl:3b"
 
 
 def test_checkpoint_selection_adapts_to_device_tier() -> None:

@@ -1,9 +1,12 @@
-"""Hardware profiling and adaptive vision/VLM model selection."""
+"""Hardware profiling (CUDA, Apple Silicon MPS, CPU) and adaptive model selection."""
 
 from __future__ import annotations
 
+import ctypes
 import os
+import platform
 import re
+import subprocess
 from typing import Any
 
 import torch
@@ -12,61 +15,169 @@ _VISION_FAMILIES = ("vl", "vision", "llava", "minicpm", "internvl", "gemma3")
 _NON_VISION_HINTS = ("deepseek-r1", "coder", "embed", "bge-", "nomic-")
 
 
-def detect_hardware_profile() -> dict[str, Any]:
-    """Inspect local CUDA/CPU resources and derive adaptive inference recommendations."""
-    cpu_count = os.cpu_count() or 1
-    has_cuda = torch.cuda.is_available()
+def is_mps_available() -> bool:
+    """Return True when PyTorch Apple Silicon Metal (MPS) acceleration is available."""
+    mps = getattr(torch.backends, "mps", None)
+    return bool(mps is not None and mps.is_available())
 
-    if not has_cuda:
+
+def select_torch_device() -> torch.device:
+    """Choose the best available PyTorch compute backend: CUDA -> Apple MPS -> CPU."""
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if is_mps_available():
+        return torch.device("mps")
+    return torch.device("cpu")
+
+
+def _get_system_memory_mb() -> int:
+    """Return total system RAM (or Apple unified memory) in MiB."""
+    if hasattr(os, "sysconf"):
+        try:
+            pages = os.sysconf("SC_PHYS_PAGES")
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            if isinstance(pages, int) and isinstance(page_size, int) and pages > 0:
+                return int((pages * page_size) // (1024 * 1024))
+        except Exception:
+            pass
+
+    if platform.system() == "Darwin":
+        try:
+            out = subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True, timeout=2.0).strip()
+            return int(int(out) // (1024 * 1024))
+        except Exception:
+            pass
+
+    if platform.system() == "Windows":
+        try:
+            class _MemStatus(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            stat = _MemStatus()
+            stat.dwLength = ctypes.sizeof(_MemStatus)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                return int(stat.ullTotalPhys // (1024 * 1024))
+        except Exception:
+            pass
+
+    return 0
+
+
+def _get_macos_chip_name() -> str:
+    """Read Apple Silicon / Intel brand string on macOS."""
+    if platform.system() != "Darwin":
+        return "Apple Silicon MPS"
+    try:
+        brand = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True, timeout=2.0).strip()
+        if brand:
+            return brand
+    except Exception:
+        pass
+    return "Apple Silicon MPS"
+
+
+def detect_hardware_profile() -> dict[str, Any]:
+    """Inspect local CUDA/MPS/CPU resources and derive adaptive inference recommendations."""
+    cpu_count = os.cpu_count() or 1
+    sys_ram_mb = _get_system_memory_mb()
+
+    if torch.cuda.is_available():
+        props = torch.cuda.get_device_properties(0)
+        vram_total_mb = int(props.total_memory // (1024 * 1024))
+        try:
+            free_bytes, _ = torch.cuda.mem_get_info(0)
+            vram_free_mb = int(free_bytes // (1024 * 1024))
+        except Exception:
+            vram_free_mb = vram_total_mb
+
+        gpu_name = props.name
+        vram_gb = vram_total_mb / 1024.0
+
+        if vram_total_mb >= 10000:
+            tier = "cuda_high"
+            arch_order = ["convnext_tiny", "resnet50", "densenet121"]
+            mc_passes = 8
+            reason_zh = f"高性能 GPU ({gpu_name}, {vram_gb:.1f} GB)：自动匹配高精度 ConvNeXt-Tiny 与 M=8 次采样"
+        elif vram_total_mb >= 5500:
+            tier = "cuda_mid"
+            arch_order = ["convnext_tiny", "resnet50", "densenet121"]
+            mc_passes = 8
+            reason_zh = f"主流显卡 ({gpu_name}, {vram_gb:.1f} GB)：自动匹配高精度 ConvNeXt-Tiny 与 M=8 次采样"
+        else:
+            tier = "cuda_compact"
+            arch_order = ["densenet121", "convnext_tiny", "resnet50"]
+            mc_passes = 6
+            reason_zh = f"紧凑显存 GPU ({gpu_name}, {vram_gb:.1f} GB)：优先选用轻量 DenseNet121 与 M=6 次采样"
+
         return {
-            "device": "cpu",
-            "gpu_name": "CPU",
-            "vram_total_mb": 0,
-            "vram_free_mb": 0,
+            "device": "cuda",
+            "platform": platform.system(),
+            "gpu_name": gpu_name,
+            "vram_total_mb": vram_total_mb,
+            "vram_free_mb": vram_free_mb,
+            "unified_memory_mb": sys_ram_mb,
             "cpu_count": cpu_count,
-            "tier": "cpu",
-            "preferred_arch_order": ["densenet121", "resnet50", "convnext_tiny"],
-            "recommended_mc_passes": 4,
-            "reason_zh": f"纯 CPU 环境 ({cpu_count} 线程)：优先选用轻量 DenseNet121 (696 万参数) 与 M=4 次采样兼顾速度",
+            "tier": tier,
+            "preferred_arch_order": arch_order,
+            "recommended_mc_passes": mc_passes,
+            "reason_zh": reason_zh,
         }
 
-    props = torch.cuda.get_device_properties(0)
-    vram_total_mb = int(props.total_memory // (1024 * 1024))
-    try:
-        free_bytes, _ = torch.cuda.mem_get_info(0)
-        vram_free_mb = int(free_bytes // (1024 * 1024))
-    except Exception:
-        vram_free_mb = vram_total_mb
+    if is_mps_available():
+        chip = _get_macos_chip_name()
+        mem_mb = sys_ram_mb if sys_ram_mb > 0 else 8192
+        mem_gb = mem_mb / 1024.0
+        # Apple Silicon shares unified RAM with GPU; budget ~65% when >=16GB, ~50% on 8GB machines
+        if mem_mb >= 15000:
+            tier = "mps_high"
+            arch_order = ["convnext_tiny", "resnet50", "densenet121"]
+            mc_passes = 8
+            gpu_budget_mb = int(mem_mb * 0.65)
+            reason_zh = f"Apple Silicon ({chip}, {mem_gb:.0f} GB 统一内存, MPS 加速)：自动匹配高精度 ConvNeXt-Tiny 与 M=8 次采样"
+        else:
+            tier = "mps_compact"
+            arch_order = ["densenet121", "convnext_tiny", "resnet50"]
+            mc_passes = 6
+            gpu_budget_mb = max(3600, int(mem_mb * 0.50))
+            reason_zh = f"Apple Silicon 紧凑内存 ({chip}, {mem_gb:.0f} GB 统一内存, MPS 加速)：优先选用轻量 DenseNet121 与 M=6 次采样"
 
-    gpu_name = props.name
-    vram_gb = vram_total_mb / 1024.0
+        return {
+            "device": "mps",
+            "platform": "Darwin",
+            "gpu_name": chip,
+            "vram_total_mb": gpu_budget_mb,
+            "vram_free_mb": gpu_budget_mb,
+            "unified_memory_mb": mem_mb,
+            "cpu_count": cpu_count,
+            "tier": tier,
+            "preferred_arch_order": arch_order,
+            "recommended_mc_passes": mc_passes,
+            "reason_zh": reason_zh,
+        }
 
-    if vram_total_mb >= 10000:
-        tier = "cuda_high"
-        arch_order = ["convnext_tiny", "resnet50", "densenet121"]
-        mc_passes = 8
-        reason_zh = f"高性能 GPU ({gpu_name}, {vram_gb:.1f} GB)：自动匹配高精度 ConvNeXt-Tiny 与 M=8 次采样"
-    elif vram_total_mb >= 5500:
-        tier = "cuda_mid"
-        arch_order = ["convnext_tiny", "resnet50", "densenet121"]
-        mc_passes = 8
-        reason_zh = f"主流显卡 ({gpu_name}, {vram_gb:.1f} GB)：自动匹配高精度 ConvNeXt-Tiny 与 M=8 次采样"
-    else:
-        tier = "cuda_compact"
-        arch_order = ["densenet121", "convnext_tiny", "resnet50"]
-        mc_passes = 6
-        reason_zh = f"紧凑显存 GPU ({gpu_name}, {vram_gb:.1f} GB)：优先选用轻量 DenseNet121 与 M=6 次采样"
-
+    sys_name = "macOS Intel CPU" if platform.system() == "Darwin" else "CPU"
     return {
-        "device": "cuda",
-        "gpu_name": gpu_name,
-        "vram_total_mb": vram_total_mb,
-        "vram_free_mb": vram_free_mb,
+        "device": "cpu",
+        "platform": platform.system(),
+        "gpu_name": sys_name,
+        "vram_total_mb": 0,
+        "vram_free_mb": 0,
+        "unified_memory_mb": sys_ram_mb,
         "cpu_count": cpu_count,
-        "tier": tier,
-        "preferred_arch_order": arch_order,
-        "recommended_mc_passes": mc_passes,
-        "reason_zh": reason_zh,
+        "tier": "cpu",
+        "preferred_arch_order": ["densenet121", "resnet50", "convnext_tiny"],
+        "recommended_mc_passes": 4,
+        "reason_zh": f"纯 {sys_name} 环境 ({cpu_count} 线程)：优先选用轻量 DenseNet121 (696 万参数) 与 M=4 次采样兼顾速度",
     }
 
 
@@ -155,11 +266,18 @@ def select_best_ollama_vlm(
             "match_reason_zh": "Ollama 在线，但未检测到已拉取的视觉模型 (如 qwen2.5vl:7b)",
         }
 
-    is_cuda = hardware.get("device") == "cuda"
+    device = str(hardware.get("device", "cpu"))
+    has_gpu = device in ("cuda", "mps")
     vram_total_mb = int(hardware.get("vram_total_mb") or 0)
     vram_free_mb = int(hardware.get("vram_free_mb") or vram_total_mb)
-    # Reserve ~1.1 GB for CNN + display headroom when evaluating peak VLM fit on CUDA
-    vram_budget_mb = max(vram_free_mb, vram_total_mb - 1100) if is_cuda else 4200
+    if device == "cuda":
+        # Reserve ~1.1 GB for CNN + display headroom on discrete GPU
+        vram_budget_mb = max(vram_free_mb, vram_total_mb - 1100)
+    elif device == "mps":
+        # Reserve ~0.8 GB CNN/Metal buffer inside already-budgeted Apple unified GPU allocation
+        vram_budget_mb = max(3200, vram_total_mb - 800)
+    else:
+        vram_budget_mb = 4200
 
     candidates: list[dict[str, Any]] = []
     fitting: list[dict[str, Any]] = []
@@ -180,8 +298,7 @@ def select_best_ollama_vlm(
             fitting.append(item)
 
     if fitting:
-        if is_cuda:
-            # Prefer highest parameter capacity that fits comfortably, breaking ties by preferred_model
+        if has_gpu:
             chosen = max(
                 fitting,
                 key=lambda x: (
@@ -190,9 +307,12 @@ def select_best_ollama_vlm(
                     -x["size_mb"],
                 ),
             )
-            reason = f"已匹配适配 {vram_total_mb / 1024.0:.1f} GB 显存的本地 VLM：{chosen['name']} ({chosen['size_gb']:.1f} GB)"
+            if device == "mps":
+                umem_gb = (hardware.get("unified_memory_mb") or vram_total_mb) / 1024.0
+                reason = f"已匹配适配 {umem_gb:.0f} GB Apple 统一内存的本地 VLM：{chosen['name']} ({chosen['size_gb']:.1f} GB)"
+            else:
+                reason = f"已匹配适配 {vram_total_mb / 1024.0:.1f} GB 显存的本地 VLM：{chosen['name']} ({chosen['size_gb']:.1f} GB)"
         else:
-            # On CPU, prefer smallest vision model for acceptable latency
             chosen = min(fitting, key=lambda x: (x["params_b"], x["size_mb"]))
             reason = f"纯 CPU 模式优先匹配轻量本地 VLM：{chosen['name']} ({chosen['size_gb']:.1f} GB)"
         return {
@@ -202,7 +322,6 @@ def select_best_ollama_vlm(
             "match_reason_zh": reason,
         }
 
-    # Vision model exists but is larger than ideal budget: pick smallest one and warn cleanly
     smallest = min(candidates, key=lambda x: (x["size_mb"] or 999999, x["params_b"]))
     return {
         "selected_vlm": smallest["name"],
