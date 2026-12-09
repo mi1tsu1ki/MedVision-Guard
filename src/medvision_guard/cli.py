@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import sys
 
 import uvicorn
 
 from .configs import SUPPORTED_ARCHS, SUPPORTED_LOSSES, DATASET_SPECS
+from .paths import PROJECT_ROOT
 from .train import train_and_evaluate
 
 
@@ -52,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "serve":
+        root_str = str(PROJECT_ROOT)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
         uvicorn.run("app.server:app", host=args.host, port=args.port, reload=False)
         return 0
 

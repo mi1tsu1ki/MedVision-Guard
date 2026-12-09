@@ -96,3 +96,55 @@ def test_empty_checkpoints_graceful_status(tmp_path: Path, monkeypatch) -> None:
     Image.new("RGB", (64, 64), color=(120, 120, 120)).save(buf, format="PNG")
     resp = client.post("/api/screen", files={"file": ("t.png", buf.getvalue(), "image/png")})
     assert resp.status_code == 503
+
+
+def test_screen_vlm_graceful_degradation_single_probe(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    model = build_model("densenet121", num_classes=7, pretrained=False, dropout_p=0.25)
+    torch.save(
+        {
+            "run_name": "dermamnist_densenet121_weighted_ce_s42",
+            "dataset": "dermamnist",
+            "arch": "densenet121",
+            "loss": "weighted_ce",
+            "num_classes": 7,
+            "dropout_p": 0.25,
+            "temperature": 1.1,
+            "recommended_threshold": 0.30,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_dir / "dermamnist_densenet121_weighted_ce_s42.pt",
+    )
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    server._ENGINE_CACHE.clear()
+
+    probe_calls = 0
+
+    def fake_probe(*args, **kwargs):
+        nonlocal probe_calls
+        probe_calls += 1
+        return {
+            "available": False,
+            "base_url": "http://127.0.0.1:11434",
+            "installed_models": [],
+            "selected_vlm": "qwen2.5vl:3b",
+            "vlm_ready": False,
+            "vlm_candidates": [],
+            "match_reason_zh": "Ollama 服务未运行，已自动降级为纯视觉筛查模式",
+        }
+
+    monkeypatch.setattr(server, "check_ollama_status", fake_probe)
+    client = TestClient(server.app)
+    buf = io.BytesIO()
+    Image.new("RGB", (224, 224), color=(140, 110, 100)).save(buf, format="PNG")
+    resp = client.post(
+        "/api/screen",
+        files={"file": ("skin.png", buf.getvalue(), "image/png")},
+        data={"mc_passes": "2", "with_vlm": "true"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert probe_calls == 1
+    assert body["vlm_report"]["ok"] is False
+    assert body["vlm_report"]["model"] == "qwen2.5vl:3b"

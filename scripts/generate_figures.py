@@ -22,8 +22,8 @@ from medvision_guard.explain import GradCAM, render_gradcam_overlay
 from medvision_guard.paths import CHECKPOINTS_DIR, FIGURES_DIR, METRICS_DIR, PROJECT_ROOT, configure_local_caches
 from medvision_guard.pipeline import ScreeningEngine
 
-# Configure clean Chinese + English rendering on Windows
-plt.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "Arial", "DejaVu Sans"]
+# Configure clean Chinese + English rendering across Windows, macOS, and Linux
+plt.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "PingFang SC", "Heiti SC", "STHeiti", "Arial", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 plt.rcParams["figure.dpi"] = 300
 

@@ -18,11 +18,19 @@ if ! "$PY_EXE" -c "import medvision_guard, fastapi, uvicorn" >/dev/null 2>&1; th
   exit 1
 fi
 
-echo "Starting MedVision-Guard Web Workbench at http://127.0.0.1:8000 ..."
-if command -v open >/dev/null 2>&1; then
-  (sleep 2 && open "http://127.0.0.1:8000") &
-elif command -v xdg-open >/dev/null 2>&1; then
-  (sleep 2 && xdg-open "http://127.0.0.1:8000") &
+PORT="${PORT:-8000}"
+
+if ! ls outputs/checkpoints/*.pt >/dev/null 2>&1; then
+  echo "[Notice] No .pt checkpoints found in outputs/checkpoints/."
+  echo "         Run '$PY_EXE scripts/download_weights.py' to download Release v0.1.0 weights,"
+  echo "         or open the web UI to inspect the Experiment Benchmark Dashboard directly."
 fi
 
-exec "$PY_EXE" -m medvision_guard.cli serve --host 127.0.0.1 --port 8000
+echo "Starting MedVision-Guard Web Workbench at http://127.0.0.1:${PORT} ..."
+if command -v open >/dev/null 2>&1; then
+  (sleep 2 && open "http://127.0.0.1:${PORT}") &
+elif command -v xdg-open >/dev/null 2>&1; then
+  (sleep 2 && xdg-open "http://127.0.0.1:${PORT}") &
+fi
+
+exec "$PY_EXE" -m medvision_guard.cli serve --host 127.0.0.1 --port "${PORT}"

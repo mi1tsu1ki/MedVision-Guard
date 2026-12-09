@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedVision-Guard | 医学影像不确定性拒识与可解释筛查工作台</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261209f" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261209g" />
 </head>
 <body>
   <header class="topbar">
@@ -221,7 +221,7 @@
                   <div id="vlm-invite" class="vlm-invite">
                     <div>
                       <h3>本地多模态大模型辅助观察</h3>
-                      <p>当前以纯视觉校准引擎快速完成筛查；如需可读中文描述与复核建议，可按需调用本地 Ollama <code>qwen2.5vl:7b</code>：</p>
+                      <p>当前以纯视觉校准引擎快速完成筛查；如需可读中文描述与复核建议，可按需调用本地 Ollama <code id="vlm-invite-model">视觉大模型</code>：</p>
                     </div>
                     <ul class="vlm-capabilities">
                       <li>注入专有视觉模型校准概率与拒识状态，防止零样本幻觉误判</li>
@@ -317,6 +317,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261209f"></script>
+  <script src="/static/app.js?v=20261209g"></script>
 </body>
 </html>

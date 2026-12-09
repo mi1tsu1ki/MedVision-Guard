@@ -38,3 +38,13 @@ def test_vlm_response_parser() -> None:
     assert parse_vlm_class_index('{"class_index": 4, "confidence": 0.8}', spec.class_names_en) == 4
     assert parse_vlm_class_index("The lesion is likely Melanoma.", spec.class_names_en) == 4
     assert parse_vlm_class_index("Unclear output", spec.class_names_en) is None
+
+
+def test_gradcam_works_inside_no_grad_context() -> None:
+    x = torch.randn(1, 3, 224, 224)
+    model = build_model("convnext_tiny", num_classes=7, pretrained=False, dropout_p=0.25)
+    cam = GradCAM(model, "convnext_tiny")
+    with torch.no_grad():
+        hm, pred_cls, _ = cam.generate(x)
+    assert hm.shape == (224, 224)
+    assert 0 <= pred_cls < 7

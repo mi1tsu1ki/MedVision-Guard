@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from pathlib import Path
+import threading
 import time
 from typing import Any
 
@@ -53,12 +55,14 @@ class ScreeningEngine:
         self.model = self.model.to(self.device)
         self.model.eval()
         self.transform = build_eval_transform(224)
+        self._lock = threading.Lock()
 
     @torch.no_grad()
     def _predict_probs(self, tensor: torch.Tensor, mc_passes: int) -> dict[str, np.ndarray]:
         use_amp = self.device.type == "cuda"
+        autocast_ctx = torch.amp.autocast("cuda") if use_amp else nullcontext()
         set_mc_dropout_mode(self.model, enabled=False)
-        with torch.amp.autocast("cuda", enabled=use_amp):
+        with autocast_ctx:
             det_logits = self.model(tensor)
         det_probs = F.softmax(det_logits.float() / max(self.temperature, 1e-4), dim=1).cpu().numpy()
 
@@ -67,7 +71,7 @@ class ScreeningEngine:
             passes: list[np.ndarray] = []
             set_mc_dropout_mode(self.model, enabled=True)
             for _ in range(mc_passes):
-                with torch.amp.autocast("cuda", enabled=use_amp):
+                with autocast_ctx:
                     logits = self.model(tensor)
                 probs = F.softmax(logits.float() / max(self.temperature, 1e-4), dim=1).cpu().numpy()
                 passes.append(probs)
@@ -84,28 +88,30 @@ class ScreeningEngine:
         with_vlm: bool = False,
         vlm_model: str = DEFAULT_VLM_MODEL,
         ollama_url: str = DEFAULT_OLLAMA_URL,
+        vlm_prechecked_status: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Run full screening: calibrated classification, MC Dropout uncertainty, abstention, Grad-CAM, optional VLM."""
         t_start = time.perf_counter()
         rgb = image.convert("RGB")
-        tensor = self.transform(rgb).unsqueeze(0).to(self.device)
-        scores = self._predict_probs(tensor, mc_passes=mc_passes)
-
-        probs = scores["mean_probs"][0]
-        pred_idx = int(np.argmax(probs))
-        confidence = float(scores["confidence"][0])
-        entropy_norm = float(scores["entropy_norm"][0])
-        bald_mi = float(scores["bald_mi"][0])
-        combined_unc = float(scores["combined_uncertainty"][0])
-
-        threshold = float(self.default_threshold if uncertainty_threshold is None else uncertainty_threshold)
-        abstained = combined_unc >= threshold
-        high_risk = pred_idx in self.spec.high_risk_indices
-
-        cam = GradCAM(self.model, self.arch)
-        heatmap, _, _ = cam.generate(tensor, target_class=pred_idx)
         resized_input = rgb.resize((224, 224), Image.BILINEAR)
-        overlay_img, gradcam_stats = render_gradcam_overlay(resized_input, heatmap)
+        tensor = self.transform(rgb).unsqueeze(0).to(self.device)
+
+        with self._lock:
+            scores = self._predict_probs(tensor, mc_passes=mc_passes)
+            probs = scores["mean_probs"][0]
+            pred_idx = int(np.argmax(probs))
+            confidence = float(scores["confidence"][0])
+            entropy_norm = float(scores["entropy_norm"][0])
+            bald_mi = float(scores["bald_mi"][0])
+            combined_unc = float(scores["combined_uncertainty"][0])
+
+            threshold = float(self.default_threshold if uncertainty_threshold is None else uncertainty_threshold)
+            abstained = combined_unc >= threshold
+            high_risk = pred_idx in self.spec.high_risk_indices
+
+            cam = GradCAM(self.model, self.arch)
+            heatmap, _, _ = cam.generate(tensor, target_class=pred_idx)
+            overlay_img, gradcam_stats = render_gradcam_overlay(resized_input, heatmap)
 
         probabilities = [
             {
@@ -160,6 +166,7 @@ class ScreeningEngine:
                 screening_result=result,
                 model=vlm_model,
                 base_url=ollama_url,
+                prechecked_status=vlm_prechecked_status,
             )
 
         return result

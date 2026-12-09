@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import math
 
 import numpy as np
@@ -254,10 +255,11 @@ def collect_logits(
     all_logits: list[np.ndarray] = []
     all_labels: list[np.ndarray] = []
     use_amp = device.type == "cuda"
+    autocast_ctx = torch.amp.autocast("cuda") if use_amp else nullcontext()
 
     for images, targets in loader:
         images = images.to(device, non_blocking=True)
-        with torch.amp.autocast("cuda", enabled=use_amp):
+        with autocast_ctx:
             logits = model(images)
         all_logits.append(logits.float().cpu().numpy())
         all_labels.append(targets.numpy())
@@ -275,6 +277,7 @@ def collect_mc_probabilities(
 ) -> np.ndarray:
     """Run n_passes stochastic MC Dropout forward passes and return array (T, N, C)."""
     use_amp = device.type == "cuda"
+    autocast_ctx = torch.amp.autocast("cuda") if use_amp else nullcontext()
     pass_probs: list[np.ndarray] = []
 
     for _ in range(n_passes):
@@ -282,7 +285,7 @@ def collect_mc_probabilities(
         batches: list[np.ndarray] = []
         for images, _ in loader:
             images = images.to(device, non_blocking=True)
-            with torch.amp.autocast("cuda", enabled=use_amp):
+            with autocast_ctx:
                 logits = model(images)
             probs = F.softmax(logits.float() / max(temperature, 1e-4), dim=1)
             batches.append(probs.cpu().numpy())

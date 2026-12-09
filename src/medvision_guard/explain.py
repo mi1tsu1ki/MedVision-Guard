@@ -49,32 +49,33 @@ class GradCAM:
 
         self._register_hooks()
         try:
-            set_mc_dropout_mode(self.model, enabled=False)
-            self.model.zero_grad(set_to_none=True)
+            with torch.enable_grad():
+                set_mc_dropout_mode(self.model, enabled=False)
+                self.model.zero_grad(set_to_none=True)
 
-            logits = self.model(input_tensor)
-            if target_class is None:
-                target_class = int(torch.argmax(logits, dim=1).item())
-            score = logits[0, target_class]
-            score.backward()
+                logits = self.model(input_tensor)
+                if target_class is None:
+                    target_class = int(torch.argmax(logits, dim=1).item())
+                score = logits[0, target_class]
+                score.backward()
 
-            if self._activations is None or self._gradients is None:
-                raise RuntimeError("Grad-CAM hooks failed to capture activations or gradients.")
+                if self._activations is None or self._gradients is None:
+                    raise RuntimeError("Grad-CAM hooks failed to capture activations or gradients.")
 
-            # Pool spatial gradients across height and width: (1, C, 1, 1)
-            weights = self._gradients.mean(dim=(2, 3), keepdim=True)
-            cam = torch.sum(weights * self._activations, dim=1, keepdim=True)
-            cam = F.relu(cam)
-            cam = F.interpolate(cam, size=input_tensor.shape[2:], mode="bilinear", align_corners=False)
-            cam_np = cam.squeeze().cpu().numpy().astype(np.float32)
+                # Pool spatial gradients across height and width: (1, C, 1, 1)
+                weights = self._gradients.mean(dim=(2, 3), keepdim=True)
+                cam = torch.sum(weights * self._activations, dim=1, keepdim=True)
+                cam = F.relu(cam)
+                cam = F.interpolate(cam, size=input_tensor.shape[2:], mode="bilinear", align_corners=False)
+                cam_np = cam.squeeze().cpu().numpy().astype(np.float32)
 
-            cam_min, cam_max = float(cam_np.min()), float(cam_np.max())
-            if cam_max - cam_min > 1e-8:
-                cam_np = (cam_np - cam_min) / (cam_max - cam_min)
-            else:
-                cam_np = np.zeros_like(cam_np)
+                cam_min, cam_max = float(cam_np.min()), float(cam_np.max())
+                if cam_max - cam_min > 1e-8:
+                    cam_np = (cam_np - cam_min) / (cam_max - cam_min)
+                else:
+                    cam_np = np.zeros_like(cam_np)
 
-            return cam_np, target_class, logits.detach().cpu().numpy()[0]
+                return cam_np, target_class, logits.detach().cpu().numpy()[0]
         finally:
             self.remove_hooks()
 

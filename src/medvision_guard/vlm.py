@@ -107,6 +107,7 @@ def generate_clinical_explanation(
     screening_result: dict[str, Any],
     model: str = DEFAULT_VLM_MODEL,
     base_url: str = DEFAULT_OLLAMA_URL,
+    prechecked_status: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Generate a structured Chinese clinical auxiliary observation grounded in classifier uncertainty."""
     pred_label = screening_result["predicted_label_zh"]
@@ -135,7 +136,7 @@ def generate_clinical_explanation(
         "3. 后续复核提示（明确注明本输出仅供辅助筛查参考，不能替代执业医师诊断）："
     )
 
-    status = check_ollama_status(base_url=base_url, preferred_model=model)
+    status = prechecked_status if prechecked_status is not None else check_ollama_status(base_url=base_url, preferred_model=model)
     if not status["available"] or not status["vlm_ready"]:
         return {
             "ok": False,

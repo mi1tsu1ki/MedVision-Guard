@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+import threading
 from typing import Any
 
 import torch
@@ -13,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
 from medvision_guard.configs import DATASET_SPECS, get_dataset_spec
 from medvision_guard.hardware import detect_hardware_profile, select_recommended_checkpoint
@@ -49,6 +51,7 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 _ENGINE_CACHE: dict[str, ScreeningEngine] = {}
+_CACHE_LOCK = threading.Lock()
 
 
 def _get_engine(run_name: str | None = None) -> ScreeningEngine:
@@ -70,9 +73,10 @@ def _get_engine(run_name: str | None = None) -> ScreeningEngine:
         selected = select_recommended_checkpoint(checkpoints, hardware) or checkpoints[0]
 
     key = selected["run_name"]
-    if key not in _ENGINE_CACHE:
-        _ENGINE_CACHE[key] = ScreeningEngine(Path(selected["path"]))
-    return _ENGINE_CACHE[key]
+    with _CACHE_LOCK:
+        if key not in _ENGINE_CACHE:
+            _ENGINE_CACHE[key] = ScreeningEngine(Path(selected["path"]))
+        return _ENGINE_CACHE[key]
 
 
 @app.get("/")
@@ -293,18 +297,21 @@ async def screen_scan(
     else:
         raise HTTPException(status_code=400, detail="请上传影像文件或选择一个测试样本。")
 
+    ollama_status: dict[str, Any] | None = None
     selected_vlm = DEFAULT_VLM_MODEL
     if with_vlm:
         hardware = detect_hardware_profile()
-        ollama_status = check_ollama_status(DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, hardware=hardware)
+        ollama_status = await run_in_threadpool(check_ollama_status, DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, 3.0, hardware)
         selected_vlm = ollama_status.get("selected_vlm") or DEFAULT_VLM_MODEL
 
-    result = engine.screen_image(
+    result = await run_in_threadpool(
+        engine.screen_image,
         image=image,
         uncertainty_threshold=uncertainty_threshold,
         mc_passes=max(1, min(mc_passes, 25)),
         with_vlm=with_vlm,
         vlm_model=selected_vlm,
+        vlm_prechecked_status=ollama_status,
     )
     result["ground_truth"] = ground_truth
     return result

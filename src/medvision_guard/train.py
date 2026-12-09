@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import copy
 import json
 import random
@@ -85,7 +86,7 @@ def train_and_evaluate(
     criterion = build_loss(loss_name=loss_name, class_weights=class_weights).to(device)
     optimizer = AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = CosineAnnealingLR(optimizer, T_max=max(epochs, 1), eta_min=1e-6)
-    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    scaler = torch.amp.GradScaler("cuda") if use_amp else None
 
     history: list[dict[str, float]] = []
     best_macro_f1 = -1.0
@@ -102,12 +103,16 @@ def train_and_evaluate(
             images = images.to(device, non_blocking=True)
             targets = targets.to(device, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
-            with torch.amp.autocast("cuda", enabled=use_amp):
+            with (torch.amp.autocast("cuda") if use_amp else nullcontext()):
                 logits = model(images)
                 loss = criterion(logits, targets)
-            scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
+            if scaler is not None:
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                optimizer.step()
 
             bs = targets.size(0)
             running_loss += float(loss.item()) * bs

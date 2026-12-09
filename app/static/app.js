@@ -2,6 +2,8 @@ const HIGH_RISK_HINTS = ["光化性角化", "基底细胞癌", "黑色素瘤", "
 
 const state = {
   models: [],
+  currentDataset: null,
+  selectedVlm: "qwen2.5vl:7b",
   selectedFile: null,
   selectedSampleId: null,
   recommendedTau: 0.30,
@@ -60,6 +62,7 @@ const els = {
   camOpacityVal: document.getElementById("cam-opacity-val"),
   probsBars: document.getElementById("probs-bars"),
   vlmInvite: document.getElementById("vlm-invite"),
+  vlmInviteModel: document.getElementById("vlm-invite-model"),
   triggerVlmBtn: document.getElementById("trigger-vlm-btn"),
   vlmSection: document.getElementById("vlm-section"),
   vlmMeta: document.getElementById("vlm-meta"),
@@ -113,6 +116,13 @@ async function loadHealth() {
       els.mcVal.textContent = String(hw.recommended_mc_passes);
     }
 
+    if (data.ollama && data.ollama.selected_vlm) {
+      state.selectedVlm = data.ollama.selected_vlm;
+    }
+    if (els.vlmInviteModel) {
+      els.vlmInviteModel.textContent = state.selectedVlm;
+    }
+
     if (data.ollama && data.ollama.available && data.ollama.vlm_ready) {
       els.ollamaPill.textContent = `VLM 自动匹配: ${data.ollama.selected_vlm}`;
       els.ollamaPill.className = "pill pill-ok";
@@ -158,7 +168,7 @@ async function loadModels() {
     document.getElementById("empty-goto-bench")?.addEventListener("click", () => {
       document.querySelector('.tab-btn[data-tab="benchmark"]')?.click();
     });
-    loadSamples(null);
+    loadSamples(null, false);
     return;
   }
 
@@ -183,6 +193,11 @@ function onModelChange() {
   const selected = state.models.find((m) => m.run_name === els.modelSelect.value);
   if (!selected) return;
 
+  const prevDataset = state.currentDataset;
+  const nextDataset = selected.dataset || null;
+  const datasetChanged = prevDataset !== null && prevDataset !== nextDataset;
+  state.currentDataset = nextDataset;
+
   if (selected.recommended_threshold != null) {
     const tau = Number(selected.recommended_threshold).toFixed(2);
     state.recommendedTau = Number(tau);
@@ -200,10 +215,17 @@ function onModelChange() {
     <div class="spec-chip"><span>校准 ECE</span><strong class="mono-val">${ece}</strong></div>
     <div class="spec-chip"><span>温度 T*</span><strong class="mono-val">${temp}</strong></div>
   `;
-  loadSamples(selected.dataset);
+
+  if (datasetChanged) {
+    state.selectedSampleId = null;
+    state.selectedFile = null;
+    els.fileInput.value = "";
+    els.fileName.textContent = "已切换数据集，自动匹配代表性临床样本";
+  }
+  loadSamples(nextDataset, datasetChanged || !state.autoBooted);
 }
 
-async function loadSamples(dataset) {
+async function loadSamples(dataset, autoPick = false) {
   const query = dataset ? `?dataset=${encodeURIComponent(dataset)}` : "";
   const res = await fetch(`/api/samples${query}`);
   const data = await res.json();
@@ -253,13 +275,20 @@ async function loadSamples(dataset) {
     els.samplesGrid.appendChild(tile);
   });
 
-  if (!state.autoBooted && state.models.length > 0 && samples.length > 0) {
+  if (autoPick && state.models.length > 0 && samples.length > 0) {
     state.autoBooted = true;
     const preferredSample =
-      samples.find((s) => s.id.includes("dermamnist_c4")) || samples[0];
+      samples.find((s) => s.id.includes("dermamnist_c4")) ||
+      samples.find((s) => s.id.includes("pneumoniamnist_c1")) ||
+      samples[0];
     const targetTile = els.samplesGrid.querySelector(`[data-sample-id="${preferredSample.id}"]`);
     if (targetTile) {
       targetTile.click();
+    }
+  } else if (state.selectedSampleId) {
+    const existingTile = els.samplesGrid.querySelector(`[data-sample-id="${state.selectedSampleId}"]`);
+    if (existingTile) {
+      existingTile.classList.add("selected");
     }
   }
 }
@@ -317,6 +346,11 @@ function setupInputs() {
 
   els.lightboxClose.addEventListener("click", closeLightbox);
   els.lightbox.querySelector(".lightbox-backdrop").addEventListener("click", closeLightbox);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.lightbox.classList.contains("hidden")) {
+      closeLightbox();
+    }
+  });
 }
 
 function selectUploadedFile(file) {
@@ -325,6 +359,11 @@ function selectUploadedFile(file) {
   state.selectedSampleId = null;
   state.currentLabel = file.name;
   els.fileName.textContent = `已上传: ${file.name}`;
+  if (state.models.length === 0) {
+    els.runBtn.disabled = true;
+    alert("尚未检测到已校准模型权重 (.pt)，请先运行 python scripts/download_weights.py 拉取预训练权重。");
+    return;
+  }
   els.runBtn.disabled = false;
   runScreening();
 }
@@ -339,7 +378,7 @@ async function runScreening(opts = {}) {
     : "正在计算不确定性与 Grad-CAM...";
   if (opts.forceVlm) {
     els.triggerVlmBtn.disabled = true;
-    els.triggerVlmBtn.textContent = "正在调用本地 Qwen2.5-VL-7B...";
+    els.triggerVlmBtn.textContent = `正在调用本地 ${state.selectedVlm}...`;
   }
 
   const form = new FormData();
