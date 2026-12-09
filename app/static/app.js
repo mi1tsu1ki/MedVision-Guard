@@ -326,6 +326,8 @@ async function runScreening(opts = {}) {
     pushHistory({
       id: entryId,
       title: state.currentLabel || state.selectedSampleId || "上传影像",
+      sampleId: state.selectedSampleId,
+      file: state.selectedFile,
       data,
     });
     renderResult(data);
@@ -363,6 +365,9 @@ function renderHistoryStrip() {
     `;
     chip.addEventListener("click", () => {
       state.activeHistoryId = h.id;
+      state.selectedSampleId = h.sampleId || null;
+      state.selectedFile = h.file || null;
+      state.currentLabel = h.title || "";
       renderHistoryStrip();
       renderResult(h.data);
     });
