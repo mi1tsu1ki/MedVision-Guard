@@ -225,7 +225,8 @@ main {
 }
 
 .field {
-  margin-bottom: 13px;
+  display: block;
+  margin-bottom: 10px;
 }
 
 .field > span,
@@ -272,7 +273,7 @@ main {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  margin: -4px 0 14px;
+  margin: 0 0 14px;
   font-size: 0.78rem;
   color: var(--muted);
 }
