@@ -14,6 +14,8 @@ const state = {
 const els = {
   gpuPill: document.getElementById("gpu-pill"),
   ollamaPill: document.getElementById("ollama-pill"),
+  hardwareBanner: document.getElementById("hardware-banner"),
+  vlmToggleDesc: document.getElementById("vlm-toggle-desc"),
   modelSelect: document.getElementById("model-select"),
   modelMeta: document.getElementById("model-meta"),
   thresholdSlider: document.getElementById("threshold-slider"),
@@ -89,18 +91,42 @@ async function loadHealth() {
   try {
     const res = await fetch("/api/health");
     const data = await res.json();
-    els.gpuPill.textContent = data.device === "cuda" ? `GPU: ${data.gpu_name}` : "运行设备: CPU";
-    els.gpuPill.className = `pill ${data.device === "cuda" ? "pill-ok" : "pill-muted"}`;
+    const hw = data.hardware || {};
+    if (data.device === "cuda") {
+      const vramGb = hw.vram_total_mb ? ` (${(hw.vram_total_mb / 1024).toFixed(1)} GB)` : "";
+      els.gpuPill.textContent = `GPU: ${data.gpu_name}${vramGb}`;
+      els.gpuPill.className = "pill pill-ok";
+    } else {
+      els.gpuPill.textContent = `运行设备: CPU (${hw.cpu_count || "-"} 线程)`;
+      els.gpuPill.className = "pill pill-muted";
+    }
+
+    if (hw.reason_zh && els.hardwareBanner) {
+      els.hardwareBanner.textContent = `硬件自适应：${hw.reason_zh}`;
+    }
+    if (hw.recommended_mc_passes) {
+      els.mcSlider.value = hw.recommended_mc_passes;
+      els.mcVal.textContent = String(hw.recommended_mc_passes);
+    }
 
     if (data.ollama && data.ollama.available && data.ollama.vlm_ready) {
-      els.ollamaPill.textContent = `VLM 就绪: ${data.ollama.selected_vlm}`;
+      els.ollamaPill.textContent = `VLM 自动匹配: ${data.ollama.selected_vlm}`;
       els.ollamaPill.className = "pill pill-ok";
+      if (els.vlmToggleDesc && data.ollama.match_reason_zh) {
+        els.vlmToggleDesc.textContent = data.ollama.match_reason_zh;
+      }
     } else if (data.ollama && data.ollama.available) {
-      els.ollamaPill.textContent = "Ollama 在线 (未检测到 Qwen2.5-VL)";
+      els.ollamaPill.textContent = "Ollama 在线 (未检测到视觉模型)";
       els.ollamaPill.className = "pill pill-muted";
+      if (els.vlmToggleDesc && data.ollama.match_reason_zh) {
+        els.vlmToggleDesc.textContent = data.ollama.match_reason_zh;
+      }
     } else {
       els.ollamaPill.textContent = "Ollama 离线 (纯视觉独立可用)";
       els.ollamaPill.className = "pill pill-muted";
+      if (els.vlmToggleDesc) {
+        els.vlmToggleDesc.textContent = "未检测到本地 Ollama 服务，开启时将自动优雅降级";
+      }
     }
   } catch (err) {
     els.gpuPill.textContent = "服务状态未知";
@@ -118,7 +144,16 @@ async function loadModels() {
     opt.value = "";
     opt.textContent = "尚未发现训练好的模型权重";
     els.modelSelect.appendChild(opt);
-    els.modelMeta.innerHTML = `<div class="spec-chip" style="grid-column:1/-1"><span>提示</span><strong>请先运行训练或下载 Release 权重</strong></div>`;
+    els.modelMeta.innerHTML = `<div class="spec-chip" style="grid-column:1/-1"><span>提示</span><strong>请下载 Release 权重或运行训练脚本</strong></div>`;
+    els.emptyState.innerHTML = `
+      <div class="empty-icon">↓</div>
+      <h3>尚未检测到模型权重 (.pt)</h3>
+      <p style="max-width:560px;margin:0 auto 14px;">仓库默认不追踪大体积权重文件。可在终端运行 <code>python scripts/download_weights.py</code> 从 GitHub Release (v0.1.0) 一键拉取预训练权重，或执行 <code>python -m medvision_guard.cli train</code> 训练模型后刷新页面。</p>
+      <button id="empty-goto-bench" type="button" class="secondary-btn">免权重查看模型消融与实验看板</button>
+    `;
+    document.getElementById("empty-goto-bench")?.addEventListener("click", () => {
+      document.querySelector('.tab-btn[data-tab="benchmark"]')?.click();
+    });
     loadSamples(null);
     return;
   }
@@ -131,7 +166,9 @@ async function loadModels() {
     els.modelSelect.appendChild(opt);
   });
 
-  const preferred = state.models.find((m) => m.run_name.includes("dermamnist_convnext_tiny"));
+  const preferred =
+    state.models.find((m) => m.run_name === data.recommended_run_name) ||
+    state.models.find((m) => m.run_name.includes("dermamnist_convnext_tiny"));
   if (preferred) {
     els.modelSelect.value = preferred.run_name;
   }
@@ -201,6 +238,10 @@ async function loadSamples(dataset) {
       state.selectedFile = null;
       state.currentLabel = s.label_zh.split("(")[0].trim();
       els.fileName.textContent = `已选样本: ${s.id}`;
+      if (state.models.length === 0) {
+        els.runBtn.disabled = true;
+        return;
+      }
       els.runBtn.disabled = false;
       runScreening();
     });
@@ -587,7 +628,11 @@ function closeLightbox() {
   els.lightbox.classList.add("hidden");
 }
 
-setupTabs();
-setupInputs();
-loadHealth();
-loadModels();
+async function init() {
+  setupTabs();
+  setupInputs();
+  await loadHealth();
+  await loadModels();
+}
+
+init();

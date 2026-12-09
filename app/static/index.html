@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedVision-Guard | 医学影像不确定性拒识与可解释筛查工作台</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261209b" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261209d" />
 </head>
 <body>
   <header class="topbar">
@@ -48,6 +48,8 @@
               <h2>模型与安全门控参数</h2>
             </div>
 
+            <div id="hardware-banner" class="hardware-banner">正在探测本机算力并自适应匹配模型...</div>
+
             <label class="field">
               <span>已校准视觉骨干权重</span>
               <select id="model-select"></select>
@@ -75,7 +77,7 @@
               <input id="vlm-toggle" type="checkbox" />
               <div>
                 <strong>协同本地 Ollama VLM 报告</strong>
-                <small>调用本地 Qwen2.5-VL-7B 生成结构化临床观察说明</small>
+                <small id="vlm-toggle-desc">自动匹配适配当前显存的本地视觉大模型</small>
               </div>
             </label>
           </div>
@@ -315,6 +317,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261209b"></script>
+  <script src="/static/app.js?v=20261209d"></script>
 </body>
 </html>

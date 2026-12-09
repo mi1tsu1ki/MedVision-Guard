@@ -213,6 +213,17 @@ main {
   font-size: 1.02rem;
 }
 
+.hardware-banner {
+  background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: #1e3a5f;
+  margin-bottom: 12px;
+}
+
 .field {
   margin-bottom: 13px;
 }

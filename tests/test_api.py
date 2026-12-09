@@ -49,7 +49,10 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
     client = TestClient(server.app)
     health_resp = client.get("/api/health")
     assert health_resp.status_code == 200
-    assert health_resp.json()["checkpoints_count"] == 1
+    health_data = health_resp.json()
+    assert health_data["checkpoints_count"] == 1
+    assert "tier" in health_data["hardware"]
+    assert health_data["recommended_run_name"] == "pneumoniamnist_resnet50_weighted_ce_s42"
 
     metrics_resp = client.get("/api/metrics")
     assert metrics_resp.status_code == 200
@@ -76,3 +79,20 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
     assert body["dataset"] == "pneumoniamnist"
     assert len(body["probabilities"]) == 2
     assert "gradcam_overlay_b64" in body
+    assert "inference_ms" in body
+
+
+def test_empty_checkpoints_graceful_status(tmp_path: Path, monkeypatch) -> None:
+    empty_ckpt = tmp_path / "empty_ckpts"
+    empty_ckpt.mkdir(parents=True)
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", empty_ckpt)
+    monkeypatch.setattr(server, "METRICS_DIR", tmp_path / "m")
+    monkeypatch.setattr(server, "SAMPLES_DIR", tmp_path / "s")
+    server._ENGINE_CACHE.clear()
+
+    client = TestClient(server.app)
+    assert client.get("/api/models").json()["models"] == []
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color=(120, 120, 120)).save(buf, format="PNG")
+    resp = client.post("/api/screen", files={"file": ("t.png", buf.getvalue(), "image/png")})
+    assert resp.status_code == 503

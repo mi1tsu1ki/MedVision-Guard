@@ -14,6 +14,7 @@ import httpx
 from PIL import Image
 
 from .configs import DatasetSpec
+from .hardware import detect_hardware_profile, select_best_ollama_vlm
 
 DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
 DEFAULT_VLM_MODEL = os.environ.get("MEDVISION_VLM_MODEL", "qwen2.5vl:7b")
@@ -34,24 +35,26 @@ def check_ollama_status(
     base_url: str = DEFAULT_OLLAMA_URL,
     preferred_model: str = DEFAULT_VLM_MODEL,
     timeout: float = 3.0,
+    hardware: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Probe local Ollama daemon and report installed models without raising on connection errors."""
+    """Probe local Ollama daemon and select the best installed vision model for the hardware."""
+    hw = hardware if hardware is not None else detect_hardware_profile()
     try:
         with httpx.Client(timeout=timeout) as client:
             resp = client.get(f"{base_url.rstrip('/')}/api/tags")
             resp.raise_for_status()
             data = resp.json()
-        models = [m.get("name", "") for m in data.get("models", [])]
-        matched = next(
-            (m for m in models if m.lower() == preferred_model.lower() or preferred_model.split(":")[0].lower() in m.lower()),
-            None,
-        )
+        raw_models = data.get("models", [])
+        models = [m.get("name", "") for m in raw_models]
+        selection = select_best_ollama_vlm(raw_models, hardware=hw, preferred_model=preferred_model)
         return {
             "available": True,
             "base_url": base_url,
             "installed_models": models,
-            "selected_vlm": matched or preferred_model,
-            "vlm_ready": matched is not None,
+            "selected_vlm": selection["selected_vlm"],
+            "vlm_ready": selection["vlm_ready"],
+            "vlm_candidates": selection["candidates"],
+            "match_reason_zh": selection["match_reason_zh"],
         }
     except Exception as exc:
         return {
@@ -60,6 +63,8 @@ def check_ollama_status(
             "installed_models": [],
             "selected_vlm": preferred_model,
             "vlm_ready": False,
+            "vlm_candidates": [],
+            "match_reason_zh": "Ollama 服务未运行，已自动降级为纯视觉筛查模式",
             "error": str(exc),
         }
 
@@ -131,13 +136,17 @@ def generate_clinical_explanation(
     )
 
     status = check_ollama_status(base_url=base_url, preferred_model=model)
-    if not status["available"]:
+    if not status["available"] or not status["vlm_ready"]:
         return {
             "ok": False,
-            "model": model,
+            "model": status["selected_vlm"],
             "elapsed_seconds": 0.0,
             "report": "",
-            "error": f"本地 Ollama 服务未连接 ({base_url})，已自动降级跳过多模态报告生成。",
+            "error": (
+                f"本地 Ollama 服务未连接 ({base_url})，已自动降级跳过多模态报告生成。"
+                if not status["available"]
+                else f"{status['match_reason_zh']}，已自动降级跳过多模态报告生成。"
+            ),
         }
 
     selected_model = status["selected_vlm"]

@@ -13,8 +13,8 @@ MedVision-Guard 是一个面向《医学人工智能导论》课程设计与开�
 2. **概率校准与双重不确定性估计**：在独立验证集上通过 `L-BFGS` 拟合最优温度参数 $T$ 降低校准误差（ECE / Brier / NLL），结合 MC Dropout 多次随机前向采样计算预测熵（Entropy）与认知不确定性（BALD Mutual Information）。
 3. **临床安全拒识门控（Selective Abstention）**：当样本综合不确定性评分 $U \ge \tau$ 时主动拒识并标记为「建议专科医师复核」，生成准确率-拒识率曲线（ARC）与风险-覆盖率曲线（AURC）。
 4. **原生 Grad-CAM 病灶可解释性**：实时输出 224×224 热力图叠加影像，计算高关注区域占比与峰值坐标，辅助医生核查模型关注部位是否贴合病灶。
-5. **本地 VLM 协同与同集定量对比**：支持通过本地 Ollama 调用 `Qwen2.5-VL-7B` 为高不确定性样本生成结构化中文辅助观察建议（离线自动降级不影响核心筛查），并提供与专有视觉模型的同测试子集精度与耗时对比基准。
-6. **开箱即用 Web 筛查工作台**：基于 FastAPI + 原生响应式前端，支持自定义权重切换、$\tau$ 阈值实时调节、拖拽上传及内置真实测试样本一键演示。
+5. **本地 VLM 协同与同集定量对比**：支持通过本地 Ollama 结合显存大小自动匹配并调用适用的视觉大模型（如 8GB 显存下自动选择 `Qwen2.5-VL-7B`，离线状态自动优雅降级不影响核心筛查），并提供与专有视觉模型的同测试子集精度与耗时对比基准。
+6. **硬件自适应推理与开箱即用 Web 工作台**：自动侦测本机 GPU/VRAM/CPU 算力以匹配视觉骨干与 MC 采样次数（GPU 优选 `ConvNeXt-Tiny` / `M=8`，纯 CPU 自动切换轻量 `DenseNet121` / `M=4`）；基于 FastAPI + 原生响应式前端提供自定义权重切换、$\tau$ 阈值实时调节、Grad-CAM 显影滑杆、内置测试样本及 7 张实验图表放大看板。
 
 ---
 
@@ -34,13 +34,16 @@ medvision-guard/
 ├── app/
 │   ├── server.py                # FastAPI 推理与实验看板服务
 │   └── static/                  # 临床筛查工作台前端 (HTML/CSS/JS)
+├── docs/                        # Web 工作台与实验看板实机截图
 ├── scripts/
+│   ├── download_weights.py      # 从 GitHub Release 一键下载预训练权重 (免重训)
 │   ├── run_experiments.py       # 一键运行全套对比与消融实验
 │   ├── benchmark_vlm.py         # 本地 Ollama Qwen2.5-VL-7B 分层对比评测
 │   ├── export_samples.py        # 导出真实测试集演示样本
 │   └── generate_figures.py      # 基于真实实验 JSON 生成高精度图表
 ├── src/medvision_guard/
 │   ├── configs.py               # 数据集与高危类别注册表
+│   ├── hardware.py              # GPU/VRAM/CPU 探测与自适应模型匹配
 │   ├── paths.py                 # 路径与本地缓存隔离配置
 │   ├── data.py                  # MedMNIST 224x224 加载与数据增强
 │   ├── models.py                # ResNet50 / DenseNet121 / ConvNeXt-Tiny 工厂
@@ -73,7 +76,15 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-### 2. 训练单模型或复现全套消融实验
+### 2. 获取模型权重（二选一：免重训直接下载 或 本地训练）
+
+**方式 A（推荐）：从 GitHub Release (`v0.1.0`) 一键拉取预训练权重**（含 GPU 主力 `ConvNeXt-Tiny` 与 CPU 轻量 `DenseNet121`，自动校验 SHA256）：
+
+```powershell
+python scripts/download_weights.py
+```
+
+**方式 B：自行训练单模型或复现全套消融实验**
 
 ```powershell
 # 训练单个模型（首次运行会自动下载 MedMNIST 224x224 至 ./data）

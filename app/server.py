@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 from medvision_guard.configs import DATASET_SPECS, get_dataset_spec
+from medvision_guard.hardware import detect_hardware_profile, select_recommended_checkpoint
 from medvision_guard.paths import CHECKPOINTS_DIR, FIGURES_DIR, METRICS_DIR, SAMPLES_DIR, configure_local_caches
 from medvision_guard.pipeline import ScreeningEngine, discover_checkpoints
 from medvision_guard.vlm import DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, check_ollama_status
@@ -65,10 +66,8 @@ def _get_engine(run_name: str | None = None) -> ScreeningEngine:
             raise HTTPException(status_code=404, detail=f"未找到模型权重: {run_name}")
         selected = matched[0]
     else:
-        # Prefer convnext_tiny weighted_ce on dermamnist if present
-        preferred = [c for c in checkpoints if "convnext_tiny" in c["run_name"]]
-        if preferred:
-            selected = preferred[0]
+        hardware = detect_hardware_profile()
+        selected = select_recommended_checkpoint(checkpoints, hardware) or checkpoints[0]
 
     key = selected["run_name"]
     if key not in _ENGINE_CACHE:
@@ -87,11 +86,15 @@ def index() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     checkpoints = discover_checkpoints(CHECKPOINTS_DIR)
-    ollama_status = check_ollama_status(DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL)
+    hardware = detect_hardware_profile()
+    ollama_status = check_ollama_status(DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, hardware=hardware)
+    recommended_ckpt = select_recommended_checkpoint(checkpoints, hardware)
     return {
         "status": "ok",
-        "device": "cuda" if torch.cuda.is_available() else "cpu",
-        "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+        "device": hardware["device"],
+        "gpu_name": hardware["gpu_name"],
+        "hardware": hardware,
+        "recommended_run_name": recommended_ckpt["run_name"] if recommended_ckpt else None,
         "checkpoints_count": len(checkpoints),
         "ollama": ollama_status,
     }
@@ -100,6 +103,7 @@ def health() -> dict[str, Any]:
 @app.get("/api/models")
 def list_models() -> dict[str, Any]:
     checkpoints = discover_checkpoints(CHECKPOINTS_DIR)
+    hardware = detect_hardware_profile()
     enriched: list[dict[str, Any]] = []
     for item in checkpoints:
         run_name = item["run_name"]
@@ -123,6 +127,7 @@ def list_models() -> dict[str, Any]:
             )
         enriched.append(meta)
 
+    recommended_ckpt = select_recommended_checkpoint(enriched or checkpoints, hardware)
     datasets = {
         name: {
             "display_name_zh": spec.display_name_zh,
@@ -133,7 +138,12 @@ def list_models() -> dict[str, Any]:
         }
         for name, spec in DATASET_SPECS.items()
     }
-    return {"models": enriched, "datasets": datasets}
+    return {
+        "models": enriched,
+        "recommended_run_name": recommended_ckpt["run_name"] if recommended_ckpt else None,
+        "hardware": hardware,
+        "datasets": datasets,
+    }
 
 
 @app.get("/api/samples")
@@ -283,11 +293,18 @@ async def screen_scan(
     else:
         raise HTTPException(status_code=400, detail="请上传影像文件或选择一个测试样本。")
 
+    selected_vlm = DEFAULT_VLM_MODEL
+    if with_vlm:
+        hardware = detect_hardware_profile()
+        ollama_status = check_ollama_status(DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, hardware=hardware)
+        selected_vlm = ollama_status.get("selected_vlm") or DEFAULT_VLM_MODEL
+
     result = engine.screen_image(
         image=image,
         uncertainty_threshold=uncertainty_threshold,
         mc_passes=max(1, min(mc_passes, 25)),
         with_vlm=with_vlm,
+        vlm_model=selected_vlm,
     )
     result["ground_truth"] = ground_truth
     return result
