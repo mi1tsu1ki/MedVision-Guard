@@ -43,6 +43,7 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
     monkeypatch.setattr(server, "METRICS_DIR", metrics_dir)
     monkeypatch.setattr(server, "SAMPLES_DIR", tmp_path / "samples")
+    monkeypatch.setattr(server, "FIGURES_DIR", tmp_path / "figures")
     server._ENGINE_CACHE.clear()
 
     client = TestClient(server.app)
@@ -53,6 +54,10 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
     metrics_resp = client.get("/api/metrics")
     assert metrics_resp.status_code == 200
     assert metrics_resp.json() == {"runs": [], "vlm_benchmarks": []}
+
+    figures_resp = client.get("/api/figures")
+    assert figures_resp.status_code == 200
+    assert figures_resp.json() == {"figures": []}
 
     models_resp = client.get("/api/models")
     assert models_resp.status_code == 200

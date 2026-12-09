@@ -138,6 +138,16 @@ pytest -v
 | PneumoniaMNIST 平衡子集 | 80 | **ConvNeXt-Tiny（微调+MC+Grad-CAM）** | **96.25%** | **96.24%** | **0.154s** |
 | PneumoniaMNIST 平衡子集 | 80 | Ollama `qwen2.5vl:7b`（Zero-shot） | 51.25% | 36.05% | 1.909s |
 
+### Web 临床筛查工作台实机界面
+
+**临床辅助筛查工作台**：自动完成概率校准、MC Dropout 综合不确定性门控标尺判定、Grad-CAM 病灶热力图叠加透明度调节及本地 VLM 协同报告按需调用。
+
+![Clinical Screening Workbench](docs/web_workbench.png)
+
+**模型消融与实验看板**：直接聚合所有实测实验指标 JSON 与 `outputs/figures/` 300 DPI 高清图表，克隆仓库后无需重训模型即可直接浏览。
+
+![Experiment Benchmark Dashboard](docs/web_benchmark.png)
+
 ### 典型实验可视化
 
 ![Accuracy-Rejection Curve](outputs/figures/fig_selective_arc.png)

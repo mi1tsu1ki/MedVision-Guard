@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time
 from typing import Any
 
 import numpy as np
@@ -84,6 +85,7 @@ class ScreeningEngine:
         ollama_url: str = DEFAULT_OLLAMA_URL,
     ) -> dict[str, Any]:
         """Run full screening: calibrated classification, MC Dropout uncertainty, abstention, Grad-CAM, optional VLM."""
+        t_start = time.perf_counter()
         rgb = image.convert("RGB")
         tensor = self.transform(rgb).unsqueeze(0).to(self.device)
         scores = self._predict_probs(tensor, mc_passes=mc_passes)
@@ -146,6 +148,7 @@ class ScreeningEngine:
             "gradcam_stats": gradcam_stats,
             "input_preview_b64": pil_to_base64_png(resized_input),
             "gradcam_overlay_b64": pil_to_base64_png(overlay_img),
+            "inference_ms": round((time.perf_counter() - t_start) * 1000.0, 1),
             "vlm_report": None,
         }
 

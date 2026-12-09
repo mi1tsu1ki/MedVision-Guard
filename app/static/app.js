@@ -1,7 +1,14 @@
+const HIGH_RISK_HINTS = ["光化性角化", "基底细胞癌", "黑色素瘤", "肺炎"];
+
 const state = {
   models: [],
   selectedFile: null,
   selectedSampleId: null,
+  recommendedTau: 0.30,
+  autoBooted: false,
+  history: [],
+  activeHistoryId: null,
+  currentLabel: "",
 };
 
 const els = {
@@ -11,6 +18,7 @@ const els = {
   modelMeta: document.getElementById("model-meta"),
   thresholdSlider: document.getElementById("threshold-slider"),
   thresholdVal: document.getElementById("threshold-val"),
+  resetTauBtn: document.getElementById("reset-tau-btn"),
   mcSlider: document.getElementById("mc-slider"),
   mcVal: document.getElementById("mc-val"),
   vlmToggle: document.getElementById("vlm-toggle"),
@@ -18,13 +26,18 @@ const els = {
   fileInput: document.getElementById("file-input"),
   pickFileBtn: document.getElementById("pick-file-btn"),
   fileName: document.getElementById("file-name"),
+  samplesCount: document.getElementById("samples-count"),
   samplesGrid: document.getElementById("samples-grid"),
   refreshSamplesBtn: document.getElementById("refresh-samples-btn"),
   runBtn: document.getElementById("run-btn"),
+  historyBar: document.getElementById("history-bar"),
+  historyStrip: document.getElementById("history-strip"),
   emptyState: document.getElementById("empty-state"),
   resultContent: document.getElementById("result-content"),
   decisionBanner: document.getElementById("decision-banner"),
+  decisionIcon: document.getElementById("decision-icon"),
   decisionTag: document.getElementById("decision-tag"),
+  latencyBadge: document.getElementById("latency-badge"),
   decisionTitle: document.getElementById("decision-title"),
   predLabelZh: document.getElementById("pred-label-zh"),
   gtBadge: document.getElementById("gt-badge"),
@@ -32,13 +45,30 @@ const els = {
   mUnc: document.getElementById("m-unc"),
   mEnt: document.getElementById("m-ent"),
   mBald: document.getElementById("m-bald"),
+  gateGaugeSummary: document.getElementById("gate-gauge-summary"),
+  gateAcceptZone: document.getElementById("gate-accept-zone"),
+  gateTauMarker: document.getElementById("gate-tau-marker"),
+  gateTauLabel: document.getElementById("gate-tau-label"),
+  gateUPin: document.getElementById("gate-u-pin"),
   imgInput: document.getElementById("img-input"),
+  imgCamBase: document.getElementById("img-cam-base"),
   imgCam: document.getElementById("img-cam"),
   camStats: document.getElementById("cam-stats"),
+  camOpacitySlider: document.getElementById("cam-opacity-slider"),
+  camOpacityVal: document.getElementById("cam-opacity-val"),
   probsBars: document.getElementById("probs-bars"),
+  vlmInvite: document.getElementById("vlm-invite"),
+  triggerVlmBtn: document.getElementById("trigger-vlm-btn"),
   vlmSection: document.getElementById("vlm-section"),
   vlmMeta: document.getElementById("vlm-meta"),
   vlmText: document.getElementById("vlm-text"),
+  benchKpiRow: document.getElementById("bench-kpi-row"),
+  figuresCard: document.getElementById("figures-card"),
+  figuresGallery: document.getElementById("figures-gallery"),
+  lightbox: document.getElementById("lightbox"),
+  lightboxTitle: document.getElementById("lightbox-title"),
+  lightboxImg: document.getElementById("lightbox-img"),
+  lightboxClose: document.getElementById("lightbox-close"),
 };
 
 function setupTabs() {
@@ -69,7 +99,7 @@ async function loadHealth() {
       els.ollamaPill.textContent = "Ollama 在线 (未检测到 Qwen2.5-VL)";
       els.ollamaPill.className = "pill pill-muted";
     } else {
-      els.ollamaPill.textContent = "Ollama 离线 (可独立运行纯视觉筛查)";
+      els.ollamaPill.textContent = "Ollama 离线 (纯视觉独立可用)";
       els.ollamaPill.className = "pill pill-muted";
     }
   } catch (err) {
@@ -88,7 +118,8 @@ async function loadModels() {
     opt.value = "";
     opt.textContent = "尚未发现训练好的模型权重";
     els.modelSelect.appendChild(opt);
-    els.modelMeta.textContent = "请先运行 scripts/run_experiments.py 训练模型。";
+    els.modelMeta.innerHTML = `<div class="spec-chip" style="grid-column:1/-1"><span>提示</span><strong>请先运行训练或下载 Release 权重</strong></div>`;
+    loadSamples(null);
     return;
   }
 
@@ -113,15 +144,21 @@ function onModelChange() {
 
   if (selected.recommended_threshold != null) {
     const tau = Number(selected.recommended_threshold).toFixed(2);
+    state.recommendedTau = Number(tau);
     els.thresholdSlider.value = tau;
     els.thresholdVal.textContent = tau;
   }
 
   const acc = selected.accuracy != null ? `${(selected.accuracy * 100).toFixed(2)}%` : "-";
   const f1 = selected.macro_f1 != null ? `${(selected.macro_f1 * 100).toFixed(2)}%` : "-";
-  const ece = selected.ece_after != null ? `${selected.ece_after.toFixed(4)}` : "-";
-  const temp = selected.temperature != null ? `${selected.temperature.toFixed(3)}` : "-";
-  els.modelMeta.textContent = `测试集 Acc: ${acc} | Macro-F1: ${f1} | 校准 ECE: ${ece} (T=${temp})`;
+  const ece = selected.ece_after != null ? selected.ece_after.toFixed(4) : "-";
+  const temp = selected.temperature != null ? selected.temperature.toFixed(3) : "-";
+  els.modelMeta.innerHTML = `
+    <div class="spec-chip"><span>准确率</span><strong class="mono-val">${acc}</strong></div>
+    <div class="spec-chip"><span>Macro-F1</span><strong class="mono-val">${f1}</strong></div>
+    <div class="spec-chip"><span>校准 ECE</span><strong class="mono-val">${ece}</strong></div>
+    <div class="spec-chip"><span>温度 T*</span><strong class="mono-val">${temp}</strong></div>
+  `;
   loadSamples(selected.dataset);
 }
 
@@ -131,6 +168,7 @@ async function loadSamples(dataset) {
   const data = await res.json();
   const samples = data.samples || [];
   els.samplesGrid.innerHTML = "";
+  els.samplesCount.textContent = samples.length ? `(${samples.length})` : "";
 
   if (samples.length === 0) {
     els.samplesGrid.innerHTML = "<small style='grid-column:1/-1;color:#607086'>暂无内置示例，可直接拖拽上传图片。</small>";
@@ -140,6 +178,7 @@ async function loadSamples(dataset) {
   samples.forEach((s) => {
     const tile = document.createElement("div");
     tile.className = "sample-tile";
+    tile.dataset.sampleId = s.id;
     tile.title = `${s.label_zh}`;
     const img = document.createElement("img");
     img.src = `/api/sample-image/${encodeURIComponent(s.id)}`;
@@ -147,6 +186,12 @@ async function loadSamples(dataset) {
     const cap = document.createElement("span");
     cap.textContent = s.label_zh.split("(")[0].trim();
     tile.appendChild(img);
+    if (HIGH_RISK_HINTS.some((kw) => s.label_zh.includes(kw))) {
+      const dot = document.createElement("em");
+      dot.className = "sample-risk-dot";
+      dot.textContent = "高危";
+      tile.appendChild(dot);
+    }
     tile.appendChild(cap);
 
     tile.addEventListener("click", () => {
@@ -154,13 +199,24 @@ async function loadSamples(dataset) {
       tile.classList.add("selected");
       state.selectedSampleId = s.id;
       state.selectedFile = null;
-      els.fileName.textContent = `已选内置样本: ${s.id}`;
+      state.currentLabel = s.label_zh.split("(")[0].trim();
+      els.fileName.textContent = `已选样本: ${s.id}`;
       els.runBtn.disabled = false;
       runScreening();
     });
 
     els.samplesGrid.appendChild(tile);
   });
+
+  if (!state.autoBooted && state.models.length > 0 && samples.length > 0) {
+    state.autoBooted = true;
+    const preferredSample =
+      samples.find((s) => s.id.includes("dermamnist_c4")) || samples[0];
+    const targetTile = els.samplesGrid.querySelector(`[data-sample-id="${preferredSample.id}"]`);
+    if (targetTile) {
+      targetTile.click();
+    }
+  }
 }
 
 function setupInputs() {
@@ -168,8 +224,21 @@ function setupInputs() {
   els.thresholdSlider.addEventListener("input", () => {
     els.thresholdVal.textContent = Number(els.thresholdSlider.value).toFixed(2);
   });
+  els.resetTauBtn.addEventListener("click", () => {
+    const tau = state.recommendedTau.toFixed(2);
+    els.thresholdSlider.value = tau;
+    els.thresholdVal.textContent = tau;
+    if (state.selectedSampleId || state.selectedFile) {
+      runScreening();
+    }
+  });
   els.mcSlider.addEventListener("input", () => {
     els.mcVal.textContent = els.mcSlider.value;
+  });
+  els.camOpacitySlider.addEventListener("input", () => {
+    const v = Number(els.camOpacitySlider.value);
+    els.imgCam.style.opacity = (v / 100).toFixed(2);
+    els.camOpacityVal.textContent = `${v}%`;
   });
   els.pickFileBtn.addEventListener("click", () => els.fileInput.click());
 
@@ -195,21 +264,38 @@ function setupInputs() {
     loadSamples(selected ? selected.dataset : null);
   });
 
-  els.runBtn.addEventListener("click", runScreening);
+  els.runBtn.addEventListener("click", () => runScreening());
+  els.triggerVlmBtn.addEventListener("click", () => {
+    els.vlmToggle.checked = true;
+    runScreening({ forceVlm: true });
+  });
+
+  els.lightboxClose.addEventListener("click", closeLightbox);
+  els.lightbox.querySelector(".lightbox-backdrop").addEventListener("click", closeLightbox);
 }
 
 function selectUploadedFile(file) {
   document.querySelectorAll(".sample-tile").forEach((t) => t.classList.remove("selected"));
   state.selectedFile = file;
   state.selectedSampleId = null;
+  state.currentLabel = file.name;
   els.fileName.textContent = `已上传: ${file.name}`;
   els.runBtn.disabled = false;
+  runScreening();
 }
 
-async function runScreening() {
+async function runScreening(opts = {}) {
   if (!state.selectedFile && !state.selectedSampleId) return;
+  const useVlm = opts.forceVlm ? true : els.vlmToggle.checked;
+
   els.runBtn.disabled = true;
-  els.runBtn.textContent = "正在计算不确定性与 Grad-CAM...";
+  els.runBtn.textContent = useVlm
+    ? "正在运行视觉校准 + 本地 VLM 协同说明..."
+    : "正在计算不确定性与 Grad-CAM...";
+  if (opts.forceVlm) {
+    els.triggerVlmBtn.disabled = true;
+    els.triggerVlmBtn.textContent = "正在调用本地 Qwen2.5-VL-7B...";
+  }
 
   const form = new FormData();
   if (state.selectedFile) {
@@ -222,8 +308,9 @@ async function runScreening() {
   }
   form.append("uncertainty_threshold", els.thresholdSlider.value);
   form.append("mc_passes", els.mcSlider.value);
-  form.append("with_vlm", els.vlmToggle.checked ? "true" : "false");
+  form.append("with_vlm", useVlm ? "true" : "false");
 
+  const t0 = performance.now();
   try {
     const res = await fetch("/api/screen", { method: "POST", body: form });
     if (!res.ok) {
@@ -232,13 +319,55 @@ async function runScreening() {
       return;
     }
     const data = await res.json();
+    if (data.inference_ms == null) {
+      data.inference_ms = Math.round(performance.now() - t0);
+    }
+    const entryId = `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+    pushHistory({
+      id: entryId,
+      title: state.currentLabel || state.selectedSampleId || "上传影像",
+      data,
+    });
     renderResult(data);
   } catch (err) {
     alert(`请求失败: ${err}`);
   } finally {
     els.runBtn.disabled = false;
     els.runBtn.textContent = "执行不确定性筛查与热力图分析";
+    els.triggerVlmBtn.disabled = false;
+    els.triggerVlmBtn.textContent = "生成本地 VLM 辅助说明";
   }
+}
+
+function pushHistory(entry) {
+  state.history = [entry, ...state.history.filter((h) => h.data.input_preview_b64 !== entry.data.input_preview_b64)].slice(0, 6);
+  state.activeHistoryId = entry.id;
+  renderHistoryStrip();
+}
+
+function renderHistoryStrip() {
+  if (state.history.length <= 1) {
+    els.historyBar.classList.add("hidden");
+    return;
+  }
+  els.historyBar.classList.remove("hidden");
+  els.historyStrip.innerHTML = "";
+  state.history.forEach((h) => {
+    const chip = document.createElement("div");
+    const statusCls = h.data.decision_status === "CLINICIAN_REVIEW" ? "danger" : h.data.decision_status === "HIGH_RISK_ALERT" ? "warn" : "ok";
+    chip.className = `history-chip ${h.id === state.activeHistoryId ? "active" : ""}`;
+    chip.innerHTML = `
+      <img src="data:image/png;base64,${h.data.input_preview_b64}" alt="" />
+      <span class="history-dot ${statusCls}"></span>
+      <span>${h.data.predicted_label_zh.split("(")[0].trim()} · U=${h.data.combined_uncertainty.toFixed(2)}</span>
+    `;
+    chip.addEventListener("click", () => {
+      state.activeHistoryId = h.id;
+      renderHistoryStrip();
+      renderResult(h.data);
+    });
+    els.historyStrip.appendChild(chip);
+  });
 }
 
 function renderResult(data) {
@@ -248,13 +377,17 @@ function renderResult(data) {
   els.decisionBanner.className = "decision-banner";
   if (data.decision_status === "CLINICIAN_REVIEW") {
     els.decisionBanner.classList.add("danger");
+    els.decisionIcon.textContent = "!";
   } else if (data.decision_status === "HIGH_RISK_ALERT") {
     els.decisionBanner.classList.add("warn");
+    els.decisionIcon.textContent = "▲";
   } else {
     els.decisionBanner.classList.add("ok");
+    els.decisionIcon.textContent = "✓";
   }
 
   els.decisionTag.textContent = data.decision_status;
+  els.latencyBadge.textContent = `全管线推理 ${data.inference_ms ?? "-"} ms`;
   els.decisionTitle.textContent = data.decision_text_zh;
   els.predLabelZh.textContent = data.predicted_label_zh;
 
@@ -267,26 +400,38 @@ function renderResult(data) {
   }
 
   els.mConf.textContent = `${(data.confidence * 100).toFixed(1)}%`;
-  els.mUnc.textContent = `${data.combined_uncertainty.toFixed(3)} / τ=${data.uncertainty_threshold.toFixed(2)}`;
+  els.mUnc.textContent = `${data.combined_uncertainty.toFixed(3)}`;
   els.mEnt.textContent = data.entropy_norm.toFixed(3);
   els.mBald.textContent = data.bald_mi.toFixed(4);
 
-  els.imgInput.src = `data:image/png;base64,${data.input_preview_b64}`;
+  const tauPct = Math.max(0, Math.min(100, data.uncertainty_threshold * 100));
+  const uPct = Math.max(1, Math.min(99, data.combined_uncertainty * 100));
+  els.gateGaugeSummary.textContent = `U = ${data.combined_uncertainty.toFixed(3)} ${data.abstained ? "≥" : "<"} τ = ${data.uncertainty_threshold.toFixed(2)} (${data.abstained ? "触发拒识" : "自动通过"})`;
+  els.gateAcceptZone.style.width = `${tauPct}%`;
+  els.gateTauMarker.style.left = `${tauPct}%`;
+  els.gateTauLabel.textContent = `τ=${data.uncertainty_threshold.toFixed(2)}`;
+  els.gateUPin.style.left = `${uPct}%`;
+  els.gateUPin.className = `gate-u-pin ${data.abstained ? "rejected" : ""}`;
+
+  const inputSrc = `data:image/png;base64,${data.input_preview_b64}`;
+  els.imgInput.src = inputSrc;
+  els.imgCamBase.src = inputSrc;
   els.imgCam.src = `data:image/png;base64,${data.gradcam_overlay_b64}`;
+  els.imgCam.style.opacity = (Number(els.camOpacitySlider.value) / 100).toFixed(2);
   const area = (data.gradcam_stats.high_attention_area_ratio * 100).toFixed(1);
   const peak = data.gradcam_stats.peak_xy;
-  els.camStats.textContent = `高关注占比 ${area}% · 峰值 (${peak[0]}, ${peak[1]})`;
+  els.camStats.textContent = `高关注占比 ${area}% · 峰值坐标 (${peak[0]}, ${peak[1]})`;
 
   els.probsBars.innerHTML = "";
   data.probabilities.forEach((p) => {
     const item = document.createElement("div");
     item.className = "prob-item";
     const pct = (p.probability * 100).toFixed(2);
-    const riskBadge = p.is_high_risk ? '<span class="risk-tag">[高危关注]</span>' : "";
+    const riskBadge = p.is_high_risk ? '<span class="risk-tag">[高危]</span>' : "";
     item.innerHTML = `
       <div class="prob-label">
         <span>${p.label_zh}${riskBadge}</span>
-        <strong>${pct}%</strong>
+        <strong class="mono-val">${pct}%</strong>
       </div>
       <div class="prob-track">
         <div class="prob-fill ${p.is_high_risk ? "high-risk" : ""}" style="width: ${pct}%"></div>
@@ -296,55 +441,145 @@ function renderResult(data) {
   });
 
   if (data.vlm_report) {
+    els.vlmInvite.classList.add("hidden");
     els.vlmSection.classList.remove("hidden");
     if (data.vlm_report.ok) {
       els.vlmMeta.textContent = `模型: ${data.vlm_report.model} · 耗时 ${data.vlm_report.elapsed_seconds.toFixed(1)}s`;
       els.vlmText.textContent = data.vlm_report.report;
     } else {
-      els.vlmMeta.textContent = `模型: ${data.vlm_report.model} (降级状态)`;
+      els.vlmMeta.textContent = `模型: ${data.vlm_report.model} (离线降级)`;
       els.vlmText.textContent = data.vlm_report.error;
     }
   } else {
     els.vlmSection.classList.add("hidden");
+    els.vlmInvite.classList.remove("hidden");
   }
 }
 
 async function loadBenchmarks() {
-  const res = await fetch("/api/metrics");
-  const data = await res.json();
+  const [metricsRes, figRes] = await Promise.all([
+    fetch("/api/metrics"),
+    fetch("/api/figures").catch(() => null),
+  ]);
+  const data = await metricsRes.json();
+  const runs = data.runs || [];
+  const vlms = data.vlm_benchmarks || [];
 
+  const dermaBest = runs.find((r) => r.run_name.includes("dermamnist_convnext_tiny"));
+  const pneuBest = runs.find((r) => r.run_name.includes("pneumoniamnist_convnext_tiny"));
+  const kpis = [];
+  if (dermaBest) {
+    const dropPct = ((1 - dermaBest.ece_after / Math.max(dermaBest.ece_before, 1e-6)) * 100).toFixed(1);
+    kpis.push({
+      label: "DermaMNIST 最优 Macro-F1",
+      val: `${(dermaBest.calibrated.macro_f1 * 100).toFixed(2)}%`,
+      sub: `ConvNeXt-Tiny + Weighted-CE (AUC ${dermaBest.calibrated.roc_auc.toFixed(4)})`,
+    });
+    kpis.push({
+      label: "后验温度校准 ECE 降幅",
+      val: `${dermaBest.ece_after.toFixed(4)}`,
+      sub: `校准前 ${dermaBest.ece_before.toFixed(4)} → 降低 ${dropPct}%`,
+    });
+    kpis.push({
+      label: "15% 拒识自动通过准确率",
+      val: `${(dermaBest.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}%`,
+      sub: `拦截 ${(dermaBest.selective.error_capture_at_15pct_rejection * 100).toFixed(2)}% 潜在误诊`,
+    });
+  }
+  if (pneuBest) {
+    kpis.push({
+      label: "PneumoniaMNIST 跨模态准确率",
+      val: `${(pneuBest.calibrated.accuracy * 100).toFixed(2)}%`,
+      sub: `15% 拒识后达 ${(pneuBest.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}% (AUC ${pneuBest.calibrated.roc_auc.toFixed(4)})`,
+    });
+  }
+  els.benchKpiRow.innerHTML = kpis
+    .map(
+      (k) => `
+      <div class="bench-kpi-card">
+        <span>${k.label}</span>
+        <strong class="mono-val">${k.val}</strong>
+        <small>${k.sub}</small>
+      </div>`
+    )
+    .join("");
+
+  const ARCH_LABEL = {
+    resnet50: "ResNet50",
+    densenet121: "DenseNet121",
+    convnext_tiny: "ConvNeXt-Tiny",
+  };
+  const LOSS_LABEL = {
+    ce: "CE",
+    weighted_ce: "WCE",
+    focal: "Focal",
+  };
   const runsBody = document.querySelector("#runs-table tbody");
   runsBody.innerHTML = "";
-  (data.runs || []).forEach((r) => {
+  runs.forEach((r) => {
     const tr = document.createElement("tr");
+    if (r.arch === "convnext_tiny") tr.className = "best-row";
+    const modelLabel = `${ARCH_LABEL[r.arch] || r.arch} / ${LOSS_LABEL[r.loss] || r.loss}`;
+    const dsLabel = r.dataset === "dermamnist" ? "DermaMNIST" : r.dataset === "pneumoniamnist" ? "PneumoniaMNIST" : r.dataset;
     tr.innerHTML = `
-      <td><code>${r.run_name}</code></td>
-      <td>${r.dataset}</td>
-      <td>${(r.calibrated.accuracy * 100).toFixed(2)}%</td>
-      <td>${(r.calibrated.macro_f1 * 100).toFixed(2)}%</td>
-      <td>${r.calibrated.roc_auc.toFixed(4)}</td>
-      <td>${r.ece_before.toFixed(4)} → <strong>${r.ece_after.toFixed(4)}</strong></td>
-      <td>${r.selective.aurc.toFixed(4)}</td>
-      <td><strong>${(r.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}%</strong></td>
+      <td title="${r.run_name}"><strong>${modelLabel}</strong></td>
+      <td>${dsLabel}</td>
+      <td class="mono-val">${(r.calibrated.accuracy * 100).toFixed(2)}%</td>
+      <td class="mono-val">${(r.calibrated.balanced_accuracy * 100).toFixed(2)}%</td>
+      <td class="mono-val"><strong>${(r.calibrated.macro_f1 * 100).toFixed(2)}%</strong></td>
+      <td class="mono-val">${r.calibrated.roc_auc.toFixed(4)}</td>
+      <td class="mono-val">${r.ece_before.toFixed(4)} → <strong>${r.ece_after.toFixed(4)}</strong></td>
+      <td class="mono-val">${r.selective.aurc.toFixed(4)}</td>
+      <td class="mono-val"><strong>${(r.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}%</strong></td>
+      <td class="mono-val">${(r.selective.error_capture_at_15pct_rejection * 100).toFixed(2)}%</td>
     `;
     runsBody.appendChild(tr);
   });
 
   const vlmBody = document.querySelector("#vlm-table tbody");
   vlmBody.innerHTML = "";
-  (data.vlm_benchmarks || []).forEach((v) => {
+  vlms.forEach((v) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${v.dataset}</td>
-      <td>${v.subset_size}</td>
+      <td class="mono-val">${v.subset_size}</td>
       <td>${v.domain_model.arch}</td>
-      <td>${(v.domain_model.accuracy * 100).toFixed(1)}% / ${(v.domain_model.macro_f1 * 100).toFixed(1)}%</td>
+      <td class="mono-val"><strong>${(v.domain_model.accuracy * 100).toFixed(2)}% / ${(v.domain_model.macro_f1 * 100).toFixed(2)}%</strong></td>
       <td>${v.vlm_model.model_name}</td>
-      <td>${(v.vlm_model.accuracy * 100).toFixed(1)}% / ${(v.vlm_model.macro_f1_valid * 100).toFixed(1)}%</td>
-      <td>${(v.domain_model.mean_latency_seconds * 1000).toFixed(1)}ms vs ${v.vlm_model.mean_latency_seconds.toFixed(2)}s</td>
+      <td class="mono-val">${(v.vlm_model.accuracy * 100).toFixed(2)}% / ${(v.vlm_model.macro_f1_valid * 100).toFixed(2)}%</td>
+      <td class="mono-val">${v.domain_model.mean_latency_seconds.toFixed(3)}s vs ${v.vlm_model.mean_latency_seconds.toFixed(3)}s</td>
     `;
     vlmBody.appendChild(tr);
   });
+
+  if (figRes && figRes.ok) {
+    const figData = await figRes.json();
+    const figures = figData.figures || [];
+    if (figures.length > 0) {
+      els.figuresCard.classList.remove("hidden");
+      els.figuresGallery.innerHTML = "";
+      figures.forEach((f) => {
+        const card = document.createElement("div");
+        card.className = "fig-card";
+        card.innerHTML = `
+          <img src="${f.url}" alt="${f.title_zh}" loading="lazy" />
+          <div class="fig-caption">${f.title_zh}</div>
+        `;
+        card.addEventListener("click", () => openLightbox(f.url, f.title_zh));
+        els.figuresGallery.appendChild(card);
+      });
+    }
+  }
+}
+
+function openLightbox(url, title) {
+  els.lightboxImg.src = url;
+  els.lightboxTitle.textContent = title;
+  els.lightbox.classList.remove("hidden");
+}
+
+function closeLightbox() {
+  els.lightbox.classList.add("hidden");
 }
 
 setupTabs();

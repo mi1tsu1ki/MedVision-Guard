@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 from medvision_guard.configs import DATASET_SPECS, get_dataset_spec
-from medvision_guard.paths import CHECKPOINTS_DIR, METRICS_DIR, SAMPLES_DIR, configure_local_caches
+from medvision_guard.paths import CHECKPOINTS_DIR, FIGURES_DIR, METRICS_DIR, SAMPLES_DIR, configure_local_caches
 from medvision_guard.pipeline import ScreeningEngine, discover_checkpoints
 from medvision_guard.vlm import DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, check_ollama_status
 
@@ -188,6 +188,49 @@ def get_all_metrics() -> dict[str, Any]:
             vlm_benchmarks.append(json.loads(file.read_text(encoding="utf-8")))
 
     return {"runs": runs, "vlm_benchmarks": vlm_benchmarks}
+
+
+_FIGURE_TITLES: dict[str, str] = {
+    "fig_dataset_dist.png": "DermaMNIST 与 PneumoniaMNIST 训练集类别长尾分布对比",
+    "fig_training_curves.png": "多骨干网络与不平衡损失函数训练损失及验证集收敛轨迹",
+    "fig_confusion_matrix.png": "ConvNeXt-Tiny 最优模型跨模态归一化混淆矩阵",
+    "fig_calibration_reliability.png": "温度缩放与 MC Dropout 校准前后可靠性图 (ECE 对比)",
+    "fig_selective_arc.png": "不确定性拒识-准确率提升曲线 (ARC) 与误诊拦截率",
+    "fig_gradcam_cases.png": "典型病例 Grad-CAM 病灶热力图与高危漏诊拦截案例",
+    "fig_vlm_comparison.png": "专有微调视觉模型与本地 Qwen2.5-VL-7B 分层对比",
+}
+
+
+@app.get("/api/figures")
+def list_figures() -> dict[str, Any]:
+    """List curated evaluation figures generated in outputs/figures."""
+    if not FIGURES_DIR.exists():
+        return {"figures": []}
+    order = list(_FIGURE_TITLES.keys())
+    pngs = sorted(
+        FIGURES_DIR.glob("*.png"),
+        key=lambda p: (order.index(p.name) if p.name in order else 999, p.name),
+    )
+    return {
+        "figures": [
+            {
+                "filename": p.name,
+                "title_zh": _FIGURE_TITLES.get(p.name, p.stem),
+                "url": f"/api/figures/{p.name}",
+            }
+            for p in pngs
+        ]
+    }
+
+
+@app.get("/api/figures/{filename}")
+def get_figure(filename: str) -> FileResponse:
+    """Serve a single PNG chart from outputs/figures safely."""
+    base = FIGURES_DIR.resolve()
+    target = (base / filename).resolve()
+    if target.parent != base or target.suffix.lower() != ".png" or not target.exists():
+        raise HTTPException(status_code=404, detail="Figure not found.")
+    return FileResponse(target)
 
 
 @app.post("/api/screen")
