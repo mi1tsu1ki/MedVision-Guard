@@ -27,10 +27,5 @@ if ! ls outputs/checkpoints/*.pt >/dev/null 2>&1; then
 fi
 
 echo "Starting MedVision-Guard Web Workbench at http://127.0.0.1:${PORT} ..."
-if command -v open >/dev/null 2>&1; then
-  (sleep 2 && open "http://127.0.0.1:${PORT}") &
-elif command -v xdg-open >/dev/null 2>&1; then
-  (sleep 2 && xdg-open "http://127.0.0.1:${PORT}") &
-fi
-
-exec "$PY_EXE" -m medvision_guard.cli serve --host 127.0.0.1 --port "${PORT}"
+echo "Loading Python runtime and models; the browser will open automatically once ready."
+exec "$PY_EXE" -m medvision_guard.cli serve --host 127.0.0.1 --port "${PORT}" --open

@@ -21,7 +21,15 @@ if not %errorlevel%==0 (
     exit /b 1
 )
 
-echo Starting MedVision-Guard Web Workbench at http://127.0.0.1:8000 ...
-start "" http://127.0.0.1:8000
-"%PY_EXE%" -m medvision_guard.cli serve --host 127.0.0.1 --port 8000
+if "%PORT%"=="" set "PORT=8000"
+
+if not exist "outputs\checkpoints\*.pt" (
+    echo [Notice] No .pt checkpoints found in outputs\checkpoints\.
+    echo          Run: "%PY_EXE%" scripts/download_weights.py to download Release v0.1.0 weights,
+    echo          or use the Experiment Benchmark Dashboard tab directly.
+)
+
+echo Starting MedVision-Guard Web Workbench at http://127.0.0.1:%PORT% ...
+echo Loading Python runtime and models; the browser will open automatically once ready.
+"%PY_EXE%" -m medvision_guard.cli serve --host 127.0.0.1 --port %PORT% --open
 pause

@@ -119,8 +119,9 @@ python scripts/benchmark_vlm.py --dataset dermamnist --run-name dermamnist_convn
 
 ```powershell
 # 启动服务后浏览器访问 http://127.0.0.1:8000
-# Windows 可双击 start_web.bat；macOS / Linux 可运行 bash start_web.sh
-python -m medvision_guard.cli serve --host 127.0.0.1 --port 8000
+# Windows 可双击 start_web.bat；macOS / Linux 可运行 bash start_web.sh（启动就绪后自动打开浏览器）
+# 如需手动启动服务并自动打开浏览器，可附加 --open 参数：
+python -m medvision_guard.cli serve --host 127.0.0.1 --port 8000 --open
 
 # 运行单元测试与接口测试
 pytest -v
