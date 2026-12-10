@@ -9,6 +9,7 @@ import os
 import re
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from PIL import Image
@@ -18,6 +19,12 @@ from .hardware import detect_hardware_profile, select_best_ollama_vlm
 
 DEFAULT_OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
 DEFAULT_VLM_MODEL = os.environ.get("MEDVISION_VLM_MODEL", "qwen2.5vl:7b")
+
+
+def _is_loopback_url(url: str) -> bool:
+    """Return True when the URL targets local loopback so system HTTP proxies are bypassed."""
+    host = (urlparse(url).hostname or "").lower()
+    return host in {"127.0.0.1", "localhost", "::1"}
 
 
 def encode_image_b64(image: Image.Image, max_side: int = 512) -> str:
@@ -40,7 +47,7 @@ def check_ollama_status(
     """Probe local Ollama daemon and select the best installed vision model for the hardware."""
     hw = hardware if hardware is not None else detect_hardware_profile()
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, trust_env=not _is_loopback_url(base_url)) as client:
             resp = client.get(f"{base_url.rstrip('/')}/api/tags")
             resp.raise_for_status()
             data = resp.json()
@@ -92,7 +99,7 @@ def _call_ollama_vision(
         ],
     }
     start = time.perf_counter()
-    with httpx.Client(timeout=timeout) as client:
+    with httpx.Client(timeout=timeout, trust_env=not _is_loopback_url(base_url)) as client:
         resp = client.post(f"{base_url.rstrip('/')}/api/chat", json=payload)
         resp.raise_for_status()
         data = resp.json()

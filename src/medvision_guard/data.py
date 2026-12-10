@@ -28,6 +28,11 @@ HF_MIRROR_URLS = {
     ("pneumoniamnist", 224): "https://hf-mirror.com/datasets/convergedmachine/Enhanced-MedMNIST/resolve/main/pneumoniamnist_224.npz",
 }
 
+OFFICIAL_SPLIT_SIZES: dict[str, tuple[int, int, int]] = {
+    "dermamnist": (7007, 1003, 2005),
+    "pneumoniamnist": (4708, 524, 624),
+}
+
 
 class MedMNISTWrapper(Dataset):
     """Wrap a MedMNIST split so images are RGB PIL images and targets are scalar ints."""
@@ -115,32 +120,41 @@ def ensure_medmnist_npz(dataset_name: str, image_size: int = 224) -> bool:
             print(f"Saved {target_path.name} ({target_path.stat().st_size / 1e6:.1f} MB)", flush=True)
 
         if not _is_standard_medmnist_archive(target_path):
-            # Enhanced-MedMNIST dermamnist_224.npz concatenates official [train, val, test] into images/labels.
+            # Enhanced-MedMNIST concatenates official [train, val, test] into images/labels.
             converted = False
-            with np.load(target_path) as packed:
-                if "images" in packed.files and "labels" in packed.files:
-                    imgs = packed["images"]
-                    lbls = packed["labels"]
-                    if dataset_name == "dermamnist" and len(imgs) == 10015:
-                        print("Converting concatenated dermamnist_224.npz to standard train/val/test keys...", flush=True)
-                        with open(tmp_path, "wb") as out_fh:
-                            np.savez(
-                                out_fh,
-                                train_images=imgs[:7007],
-                                train_labels=lbls[:7007],
-                                val_images=imgs[7007:8010],
-                                val_labels=lbls[7007:8010],
-                                test_images=imgs[8010:],
-                                test_labels=lbls[8010:],
-                            )
-                        converted = True
+            split_sizes = OFFICIAL_SPLIT_SIZES.get(dataset_name)
+            if split_sizes is not None:
+                n_train, n_val, n_test = split_sizes
+                with np.load(target_path) as packed:
+                    if "images" in packed.files and "labels" in packed.files:
+                        imgs = packed["images"]
+                        lbls = packed["labels"]
+                        if len(imgs) == (n_train + n_val + n_test):
+                            print(f"Converting concatenated {target_path.name} to standard train/val/test keys...", flush=True)
+                            with open(tmp_path, "wb") as out_fh:
+                                np.savez(
+                                    out_fh,
+                                    train_images=imgs[:n_train],
+                                    train_labels=lbls[:n_train],
+                                    val_images=imgs[n_train : n_train + n_val],
+                                    val_labels=lbls[n_train : n_train + n_val],
+                                    test_images=imgs[n_train + n_val :],
+                                    test_labels=lbls[n_train + n_val :],
+                                )
+                            converted = True
             if converted:
                 tmp_path.replace(target_path)
-        return _is_standard_medmnist_archive(target_path)
+        if _is_standard_medmnist_archive(target_path):
+            return True
+        if target_path.exists():
+            target_path.unlink(missing_ok=True)
+        return False
     except Exception as exc:
         print(f"Mirror download/conversion failed ({exc}); falling back to medmnist downloader.", flush=True)
         if tmp_path.exists():
-            tmp_path.unlink()
+            tmp_path.unlink(missing_ok=True)
+        if target_path.exists() and not _is_standard_medmnist_archive(target_path):
+            target_path.unlink(missing_ok=True)
         return False
 
 

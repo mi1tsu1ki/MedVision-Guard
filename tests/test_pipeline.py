@@ -11,7 +11,7 @@ from medvision_guard.configs import SUPPORTED_ARCHS, get_dataset_spec
 from medvision_guard.explain import GradCAM, render_gradcam_overlay
 from medvision_guard.models import build_model, set_mc_dropout_mode
 from medvision_guard.pipeline import ScreeningEngine
-from medvision_guard.vlm import parse_vlm_class_index
+from medvision_guard.vlm import _is_loopback_url, check_ollama_status, parse_vlm_class_index
 
 
 def test_all_backbones_and_gradcam_offline() -> None:
@@ -89,3 +89,37 @@ def test_predict_probs_skips_redundant_deterministic_pass(tmp_path: Path) -> Non
         assert forward_calls == 1
     finally:
         handle.remove()
+
+
+def test_ollama_loopback_bypasses_env_proxy(monkeypatch) -> None:
+    assert _is_loopback_url("http://127.0.0.1:11434") is True
+    assert _is_loopback_url("http://localhost:11434") is True
+    assert _is_loopback_url("http://[::1]:11434") is True
+    assert _is_loopback_url("https://example.com:11434") is False
+
+    captured_trust_env: list[bool] = []
+
+    class _FakeResp:
+        def raise_for_status(self) -> None:
+            return
+
+        def json(self) -> dict[str, object]:
+            return {"models": []}
+
+    class _FakeClient:
+        def __init__(self, *args, trust_env: bool = True, **kwargs) -> None:
+            captured_trust_env.append(trust_env)
+
+        def __enter__(self) -> _FakeClient:
+            return self
+
+        def __exit__(self, *args) -> None:
+            return
+
+        def get(self, url: str) -> _FakeResp:
+            return _FakeResp()
+
+    monkeypatch.setattr("medvision_guard.vlm.httpx.Client", _FakeClient)
+    status = check_ollama_status("http://127.0.0.1:11434")
+    assert status["available"] is True
+    assert captured_trust_env == [False]

@@ -212,3 +212,35 @@ def test_engine_cache_lru_eviction(tmp_path: Path, monkeypatch) -> None:
     eng2 = server._get_engine("pneumoniamnist_densenet121_weighted_ce_s42")
     assert eng2.arch == "densenet121"
     assert list(server._ENGINE_CACHE.keys()) == ["pneumoniamnist_densenet121_weighted_ce_s42"]
+
+
+def test_oversized_pixel_dimensions_returns_413(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    model = build_model("densenet121", num_classes=2, pretrained=False, dropout_p=0.25)
+    torch.save(
+        {
+            "run_name": "pneumoniamnist_densenet121_weighted_ce_s42",
+            "dataset": "pneumoniamnist",
+            "arch": "densenet121",
+            "loss": "weighted_ce",
+            "num_classes": 2,
+            "dropout_p": 0.25,
+            "temperature": 1.1,
+            "recommended_threshold": 0.2,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_dir / "pneumoniamnist_densenet121_weighted_ce_s42.pt",
+    )
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    monkeypatch.setattr(server, "MAX_IMAGE_PIXELS", 1000)
+    server._ENGINE_CACHE.clear()
+
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color=(150, 150, 150)).save(buf, format="PNG")
+    client = TestClient(server.app)
+    resp = client.post(
+        "/api/screen",
+        files={"file": ("huge_dims.png", buf.getvalue(), "image/png")},
+    )
+    assert resp.status_code == 413

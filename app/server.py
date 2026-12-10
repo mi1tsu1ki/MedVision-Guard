@@ -53,6 +53,7 @@ if STATIC_DIR.exists():
 
 MAX_CACHED_ENGINES = 2
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_PIXELS = 25_000_000
 _ENGINE_CACHE: OrderedDict[str, ScreeningEngine] = OrderedDict()
 _CACHE_LOCK = threading.Lock()
 
@@ -297,7 +298,16 @@ async def screen_scan(
         if not raw_bytes:
             raise HTTPException(status_code=400, detail="上传的图像为空。")
         try:
-            image = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+            with Image.open(io.BytesIO(raw_bytes)) as opened:
+                w, h = opened.size
+                if w <= 0 or h <= 0 or (w * h) > MAX_IMAGE_PIXELS:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"图像分辨率过大 ({w}×{h})，单图总像素不能超过 {MAX_IMAGE_PIXELS:,}。",
+                    )
+                image = opened.convert("RGB")
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"无法解析图像文件: {exc}") from exc
     elif sample_id:

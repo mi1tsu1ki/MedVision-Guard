@@ -10,6 +10,7 @@ const state = {
   autoBooted: false,
   history: [],
   activeHistoryId: null,
+  lastResult: null,
   currentLabel: "",
 };
 
@@ -223,6 +224,12 @@ function onModelChange() {
   if (datasetChanged) {
     state.selectedSampleId = null;
     state.selectedFile = null;
+    state.history = [];
+    state.activeHistoryId = null;
+    state.lastResult = null;
+    renderHistoryStrip();
+    els.resultContent.classList.add("hidden");
+    els.emptyState.classList.remove("hidden");
     els.fileInput.value = "";
     els.fileName.textContent = "已切换数据集，自动匹配代表性临床样本";
   }
@@ -297,16 +304,42 @@ async function loadSamples(dataset, autoPick = false) {
   }
 }
 
+function recomputeGateForThreshold(data, tau) {
+  const abstained = data.combined_uncertainty >= tau;
+  data.uncertainty_threshold = tau;
+  data.abstained = abstained;
+  if (abstained) {
+    data.decision_status = "CLINICIAN_REVIEW";
+    data.decision_text_zh = "高不确定性拒识：建议转交专科医师复核";
+  } else if (data.is_high_risk_class) {
+    data.decision_status = "HIGH_RISK_ALERT";
+    data.decision_text_zh = "低不确定性高危预警：建议优先安排临床复诊";
+  } else {
+    data.decision_status = "AUTO_ACCEPTED";
+    data.decision_text_zh = "低不确定性自动初筛通过（常规辅助参考）";
+  }
+}
+
 function setupInputs() {
   els.modelSelect.addEventListener("change", onModelChange);
   els.thresholdSlider.addEventListener("input", () => {
-    els.thresholdVal.textContent = Number(els.thresholdSlider.value).toFixed(3);
+    const tauNum = Number(els.thresholdSlider.value);
+    els.thresholdVal.textContent = tauNum.toFixed(3);
+    if (state.lastResult) {
+      recomputeGateForThreshold(state.lastResult, tauNum);
+      renderResult(state.lastResult, { thresholdAdjusted: true });
+      renderHistoryStrip();
+    }
   });
   els.resetTauBtn.addEventListener("click", () => {
     const tau = state.recommendedTau.toFixed(3);
     els.thresholdSlider.value = tau;
     els.thresholdVal.textContent = tau;
-    if (state.selectedSampleId || state.selectedFile) {
+    if (state.lastResult) {
+      recomputeGateForThreshold(state.lastResult, Number(tau));
+      renderResult(state.lastResult, { thresholdAdjusted: true });
+      renderHistoryStrip();
+    } else if (state.selectedSampleId || state.selectedFile) {
       runScreening();
     }
   });
@@ -456,6 +489,11 @@ function renderHistoryStrip() {
       state.selectedSampleId = h.sampleId || null;
       state.selectedFile = h.file || null;
       state.currentLabel = h.title || "";
+      if (h.data.uncertainty_threshold != null) {
+        const tauStr = Number(h.data.uncertainty_threshold).toFixed(3);
+        els.thresholdSlider.value = tauStr;
+        els.thresholdVal.textContent = tauStr;
+      }
       renderHistoryStrip();
       renderResult(h.data);
     });
@@ -463,7 +501,8 @@ function renderHistoryStrip() {
   });
 }
 
-function renderResult(data) {
+function renderResult(data, opts = {}) {
+  state.lastResult = data;
   els.emptyState.classList.add("hidden");
   els.resultContent.classList.remove("hidden");
 
@@ -543,7 +582,8 @@ function renderResult(data) {
     els.vlmInvite.classList.add("hidden");
     els.vlmSection.classList.remove("hidden");
     if (data.vlm_report.ok) {
-      els.vlmMeta.textContent = `模型: ${data.vlm_report.model} · 耗时 ${data.vlm_report.elapsed_seconds.toFixed(1)}s`;
+      const staleNote = opts.thresholdAdjusted ? " · 阈值已调整，可重跑刷新说明" : "";
+      els.vlmMeta.textContent = `模型: ${data.vlm_report.model} · 耗时 ${data.vlm_report.elapsed_seconds.toFixed(1)}s${staleNote}`;
       els.vlmText.textContent = data.vlm_report.report;
     } else {
       els.vlmMeta.textContent = `模型: ${data.vlm_report.model} (离线降级)`;

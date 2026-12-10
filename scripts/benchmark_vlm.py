@@ -24,6 +24,7 @@ from medvision_guard.pipeline import ScreeningEngine
 from medvision_guard.vlm import (
     DEFAULT_OLLAMA_URL,
     DEFAULT_VLM_MODEL,
+    _is_loopback_url,
     check_ollama_status,
     classify_image_zero_shot,
 )
@@ -126,7 +127,8 @@ def run_benchmark(
 
     # Unload VLM from Ollama VRAM cleanly after finishing benchmark.
     try:
-        httpx.post(f"{DEFAULT_OLLAMA_URL}/api/chat", json={"model": selected_vlm, "keep_alive": 0}, timeout=10.0)
+        with httpx.Client(timeout=10.0, trust_env=not _is_loopback_url(DEFAULT_OLLAMA_URL)) as client:
+            client.post(f"{DEFAULT_OLLAMA_URL}/api/chat", json={"model": selected_vlm, "keep_alive": 0})
     except Exception:
         pass
 
