@@ -349,6 +349,160 @@ def plot_vlm_comparison() -> Path | None:
     return out
 
 
+def plot_multiseed_robustness() -> Path | None:
+    summary_path = METRICS_DIR / "multiseed_summary.json"
+    if not summary_path.exists():
+        return None
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    configs = summary.get("configs", {})
+    if not configs:
+        return None
+
+    derma_order = [
+        ("dermamnist_resnet50_ce", "ResNet50 + CE (3e-4)"),
+        ("dermamnist_resnet50_weighted_ce_lr15e4", "ResNet50 + WCE (1.5e-4 对照)"),
+        ("dermamnist_resnet50_focal", "ResNet50 + Focal (3e-4)"),
+        ("dermamnist_densenet121_weighted_ce", "DenseNet121 + WCE (3e-4)"),
+        ("dermamnist_resnet50_weighted_ce", "ResNet50 + WCE (3e-4)"),
+        ("dermamnist_convnext_tiny_weighted_ce", "ConvNeXt-Tiny + WCE (1.5e-4)"),
+    ]
+    all_order = derma_order + [
+        ("pneumoniamnist_convnext_tiny_weighted_ce", "Pneumonia · ConvNeXt-Tiny"),
+        ("pneumoniamnist_resnet50_weighted_ce", "Pneumonia · ResNet50 + WCE"),
+    ]
+    derma_items = [(k, lbl) for k, lbl in derma_order if k in configs]
+    all_items = [(k, lbl) for k, lbl in all_order if k in configs]
+    if not derma_items or not all_items:
+        return None
+
+    fig, axes = plt.subplots(1, 2, figsize=(14.2, 5.2), gridspec_kw={"width_ratios": [1.05, 1.0]})
+
+    # Panel (a): DermaMNIST multi-seed Macro-F1 & Balanced-Acc (mean ± std, n=3)
+    ax0 = axes[0]
+    y = np.arange(len(derma_items))
+    h = 0.34
+    f1_means = [configs[k]["metrics"]["macro_f1"]["mean"] * 100 for k, _ in derma_items]
+    f1_stds = [configs[k]["metrics"]["macro_f1"]["std"] * 100 for k, _ in derma_items]
+    ba_means = [configs[k]["metrics"]["balanced_accuracy"]["mean"] * 100 for k, _ in derma_items]
+    ba_stds = [configs[k]["metrics"]["balanced_accuracy"]["std"] * 100 for k, _ in derma_items]
+
+    b1 = ax0.barh(
+        y + h / 2,
+        f1_means,
+        xerr=f1_stds,
+        height=h,
+        color="#2b6cb0",
+        edgecolor="#1e293b",
+        linewidth=0.6,
+        capsize=3,
+        error_kw={"elinewidth": 1.1, "ecolor": "#1e293b"},
+        label="Macro-F1 (%)",
+    )
+    b2 = ax0.barh(
+        y - h / 2,
+        ba_means,
+        xerr=ba_stds,
+        height=h,
+        color="#38a169",
+        edgecolor="#1e293b",
+        linewidth=0.6,
+        capsize=3,
+        error_kw={"elinewidth": 1.1, "ecolor": "#1e293b"},
+        label="Balanced-Acc (%)",
+    )
+    ax0.set_yticks(y)
+    ax0.set_yticklabels([lbl for _, lbl in derma_items], fontsize=9)
+    ax0.set_xlim(77, 94.8)
+    ax0.set_ylim(-1.65, len(derma_items) - 0.35)
+    ax0.set_xlabel("测试集指标 / %（mean ± std, n=3）", fontsize=9.5)
+    ax0.set_title("(a) DermaMNIST 三随机种子核心指标与同学习率消融", fontsize=10.5, fontweight="bold", pad=28)
+    ax0.grid(axis="x", linestyle="--", alpha=0.35)
+    for bar, m, s in zip(b1, f1_means, f1_stds):
+        ax0.text(m + s + 0.25, bar.get_y() + bar.get_height() / 2, f"{m:.2f}±{s:.2f}", va="center", fontsize=7.8, color="#1e3a8a")
+    for bar, m, s in zip(b2, ba_means, ba_stds):
+        ax0.text(m + s + 0.25, bar.get_y() + bar.get_height() / 2, f"{m:.2f}±{s:.2f}", va="center", fontsize=7.8, color="#22543d")
+
+    ax0.text(
+        0.5,
+        0.02,
+        "配对 t 检验 (df=2, 同 lr=1.5e-4): ConvNeXt vs ResNet50\nMacro-F1 +5.74 pp (p=0.0073), Bal-Acc +5.66 pp (p=0.0034)",
+        transform=ax0.transAxes,
+        ha="center",
+        va="bottom",
+        fontsize=7.6,
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fef3c7", "edgecolor": "#d97706", "alpha": 0.95},
+    )
+    ax0.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=8.5, frameon=True)
+
+    # Panel (b): Selective prediction accuracy uplift across all 8 configs (raw vs @15% rejection)
+    ax1 = axes[1]
+    y2 = np.arange(len(all_items))
+    acc_means = [configs[k]["metrics"]["accuracy"]["mean"] * 100 for k, _ in all_items]
+    acc_stds = [configs[k]["metrics"]["accuracy"]["std"] * 100 for k, _ in all_items]
+    sel_means = [configs[k]["metrics"]["accuracy_at_15pct_rejection"]["mean"] * 100 for k, _ in all_items]
+    sel_stds = [configs[k]["metrics"]["accuracy_at_15pct_rejection"]["std"] * 100 for k, _ in all_items]
+
+    for yi, m0, m1 in zip(y2, acc_means, sel_means):
+        ax1.plot([m0, m1], [yi, yi], color="#94a3b8", linewidth=1.6, zorder=1)
+
+    ax1.errorbar(
+        acc_means,
+        y2,
+        xerr=acc_stds,
+        fmt="o",
+        color="#64748b",
+        ecolor="#475569",
+        capsize=3,
+        markersize=6,
+        label="全量预测 Acc (%)",
+        zorder=3,
+    )
+    ax1.errorbar(
+        sel_means,
+        y2,
+        xerr=sel_stds,
+        fmt="D",
+        color="#c0392b",
+        ecolor="#991b1b",
+        capsize=3,
+        markersize=6,
+        label="15% 不确定性拒识后 Acc (%)",
+        zorder=4,
+    )
+
+    if len(derma_items) < len(all_items):
+        ax1.axhline(len(derma_items) - 0.5, color="#475569", linestyle=":", linewidth=1.1)
+
+    for yi, m0, s0, m1, s1 in zip(y2, acc_means, acc_stds, sel_means, sel_stds):
+        ax1.text(m0 - s0 - 0.25, yi, f"{m0:.2f}±{s0:.2f}", ha="right", va="center", fontsize=7.6, color="#334155")
+        ax1.text(m1 + s1 + 0.25, yi, f"{m1:.2f}±{s1:.2f}", ha="left", va="center", fontsize=7.6, color="#991b1b", fontweight="bold")
+
+    ax1.set_yticks(y2)
+    ax1.set_yticklabels([lbl for _, lbl in all_items], fontsize=8.8)
+    ax1.set_xlim(83.8, 102.2)
+    ax1.set_ylim(-1.45, len(all_items) - 0.35)
+    ax1.set_xlabel("测试集准确率 / %（mean ± std, n=3）", fontsize=9.5)
+    ax1.set_title("(b) 跨模态多种子全量预测与 15% 选择性拒识对比", fontsize=10.5, fontweight="bold", pad=28)
+    ax1.grid(axis="x", linestyle="--", alpha=0.35)
+    ax1.text(
+        0.5,
+        0.025,
+        "PneumoniaMNIST 跨种子特异度波动 ±6.5%，ConvNeXt vs ResNet50 准确率差异不显著 (p=0.609)",
+        transform=ax1.transAxes,
+        ha="center",
+        va="bottom",
+        fontsize=7.6,
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#eff6ff", "edgecolor": "#3b82f6", "alpha": 0.95},
+    )
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=8.5, frameon=True)
+
+    fig.tight_layout()
+    out = FIGURES_DIR / "fig_multiseed_robustness.png"
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     configure_local_caches()
     generated: list[Path] = []
@@ -360,6 +514,7 @@ def main() -> None:
         plot_confusion_matrices,
         plot_gradcam_cases,
         plot_vlm_comparison,
+        plot_multiseed_robustness,
     ):
         res = fn()
         if res is not None:

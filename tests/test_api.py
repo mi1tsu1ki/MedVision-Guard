@@ -57,7 +57,7 @@ def test_health_models_and_screen_endpoint(tmp_path: Path, monkeypatch) -> None:
 
     metrics_resp = client.get("/api/metrics")
     assert metrics_resp.status_code == 200
-    assert metrics_resp.json() == {"runs": [], "vlm_benchmarks": []}
+    assert metrics_resp.json() == {"runs": [], "vlm_benchmarks": [], "multiseed": None}
 
     figures_resp = client.get("/api/figures")
     assert figures_resp.status_code == 200
@@ -181,6 +181,37 @@ def test_upload_size_limit_returns_413(tmp_path: Path, monkeypatch) -> None:
     assert resp.status_code == 413
 
 
+def test_api_metrics_returns_multiseed_and_skips_summary_files(tmp_path: Path, monkeypatch) -> None:
+    metrics_dir = tmp_path / "metrics"
+    metrics_dir.mkdir(parents=True)
+    run_payload = {
+        "run_name": "dermamnist_resnet50_ce_s42",
+        "dataset": "dermamnist",
+        "arch": "resnet50",
+        "loss": "ce",
+        "temperature": 1.74,
+        "train_time_seconds": 395.0,
+        "test_metrics_raw": {"accuracy": 0.90, "balanced_accuracy": 0.82, "macro_f1": 0.83, "roc_auc": 0.98},
+        "test_metrics_calibrated": {"accuracy": 0.907, "balanced_accuracy": 0.833, "macro_f1": 0.842, "roc_auc": 0.988},
+        "test_calibration_before": {"ece": 0.054, "brier": 0.151},
+        "test_calibration_after": {"ece": 0.014, "brier": 0.139},
+        "selective_prediction": {"aurc": 0.014, "accuracy_at_15pct_rejection": 0.962, "error_capture_at_15pct_rejection": 0.656},
+    }
+    multiseed_payload = {"seeds": [42, 123, 2026], "n_seeds": 3, "configs": {}, "paired_comparisons": {}}
+    (metrics_dir / "dermamnist_resnet50_ce_s42.json").write_text(json.dumps(run_payload), encoding="utf-8")
+    (metrics_dir / "summary.json").write_text(json.dumps({"note": "should be skipped"}), encoding="utf-8")
+    (metrics_dir / "multiseed_summary.json").write_text(json.dumps(multiseed_payload), encoding="utf-8")
+
+    monkeypatch.setattr(server, "METRICS_DIR", metrics_dir)
+    client = TestClient(server.app)
+    resp = client.get("/api/metrics")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["runs"]) == 1
+    assert body["runs"][0]["run_name"] == "dermamnist_resnet50_ce_s42"
+    assert body["multiseed"] == multiseed_payload
+
+
 def test_engine_cache_lru_eviction(tmp_path: Path, monkeypatch) -> None:
     ckpt_dir = tmp_path / "checkpoints"
     ckpt_dir.mkdir(parents=True)
@@ -245,6 +276,37 @@ def test_oversized_pixel_dimensions_returns_413(tmp_path: Path, monkeypatch) -> 
         files={"file": ("huge_dims.png", buf.getvalue(), "image/png")},
     )
     assert resp.status_code == 413
+
+
+def test_api_metrics_returns_multiseed_and_skips_summary_files(tmp_path: Path, monkeypatch) -> None:
+    metrics_dir = tmp_path / "metrics"
+    metrics_dir.mkdir(parents=True)
+    run_payload = {
+        "run_name": "dermamnist_resnet50_ce_s42",
+        "dataset": "dermamnist",
+        "arch": "resnet50",
+        "loss": "ce",
+        "temperature": 1.74,
+        "train_time_seconds": 395.0,
+        "test_metrics_raw": {"accuracy": 0.90, "balanced_accuracy": 0.82, "macro_f1": 0.83, "roc_auc": 0.98},
+        "test_metrics_calibrated": {"accuracy": 0.907, "balanced_accuracy": 0.833, "macro_f1": 0.842, "roc_auc": 0.988},
+        "test_calibration_before": {"ece": 0.054, "brier": 0.151},
+        "test_calibration_after": {"ece": 0.014, "brier": 0.139},
+        "selective_prediction": {"aurc": 0.014, "accuracy_at_15pct_rejection": 0.962, "error_capture_at_15pct_rejection": 0.656},
+    }
+    multiseed_payload = {"seeds": [42, 123, 2026], "n_seeds": 3, "configs": {}, "paired_comparisons": {}}
+    (metrics_dir / "dermamnist_resnet50_ce_s42.json").write_text(json.dumps(run_payload), encoding="utf-8")
+    (metrics_dir / "summary.json").write_text(json.dumps({"note": "should be skipped"}), encoding="utf-8")
+    (metrics_dir / "multiseed_summary.json").write_text(json.dumps(multiseed_payload), encoding="utf-8")
+
+    monkeypatch.setattr(server, "METRICS_DIR", metrics_dir)
+    client = TestClient(server.app)
+    resp = client.get("/api/metrics")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["runs"]) == 1
+    assert body["runs"][0]["run_name"] == "dermamnist_resnet50_ce_s42"
+    assert body["multiseed"] == multiseed_payload
 
 
 def test_screen_rejects_cross_modality_sample_and_invalid_threshold(tmp_path: Path, monkeypatch) -> None:
@@ -372,3 +434,34 @@ def test_decompression_bomb_error_returns_413(tmp_path: Path, monkeypatch) -> No
         files={"file": ("bomb.png", b"\x89PNG\r\n\x1a\n" + b"0" * 32, "image/png")},
     )
     assert resp.status_code == 413
+
+
+def test_api_metrics_returns_multiseed_and_skips_summary_files(tmp_path: Path, monkeypatch) -> None:
+    metrics_dir = tmp_path / "metrics"
+    metrics_dir.mkdir(parents=True)
+    run_payload = {
+        "run_name": "dermamnist_resnet50_ce_s42",
+        "dataset": "dermamnist",
+        "arch": "resnet50",
+        "loss": "ce",
+        "temperature": 1.74,
+        "train_time_seconds": 395.0,
+        "test_metrics_raw": {"accuracy": 0.90, "balanced_accuracy": 0.82, "macro_f1": 0.83, "roc_auc": 0.98},
+        "test_metrics_calibrated": {"accuracy": 0.907, "balanced_accuracy": 0.833, "macro_f1": 0.842, "roc_auc": 0.988},
+        "test_calibration_before": {"ece": 0.054, "brier": 0.151},
+        "test_calibration_after": {"ece": 0.014, "brier": 0.139},
+        "selective_prediction": {"aurc": 0.014, "accuracy_at_15pct_rejection": 0.962, "error_capture_at_15pct_rejection": 0.656},
+    }
+    multiseed_payload = {"seeds": [42, 123, 2026], "n_seeds": 3, "configs": {}, "paired_comparisons": {}}
+    (metrics_dir / "dermamnist_resnet50_ce_s42.json").write_text(json.dumps(run_payload), encoding="utf-8")
+    (metrics_dir / "summary.json").write_text(json.dumps({"note": "should be skipped"}), encoding="utf-8")
+    (metrics_dir / "multiseed_summary.json").write_text(json.dumps(multiseed_payload), encoding="utf-8")
+
+    monkeypatch.setattr(server, "METRICS_DIR", metrics_dir)
+    client = TestClient(server.app)
+    resp = client.get("/api/metrics")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["runs"]) == 1
+    assert body["runs"][0]["run_name"] == "dermamnist_resnet50_ce_s42"
+    assert body["multiseed"] == multiseed_payload

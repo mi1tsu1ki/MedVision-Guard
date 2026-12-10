@@ -62,12 +62,19 @@ def train_and_evaluate(
     seed: int = 42,
     image_size: int = 224,
     pretrained: bool = True,
+    run_name: str | None = None,
+    metrics_dir: Path | None = None,
+    checkpoints_dir: Path | None = None,
+    save_checkpoint: bool = True,
 ) -> dict[str, object]:
     """Train a medical imaging model, calibrate via Temperature Scaling, and evaluate on test split."""
     configure_local_caches()
     set_seed(seed)
     spec = get_dataset_spec(dataset)
-    run_name = make_run_name(spec.name, arch, loss_name, seed=seed)
+    run_name = run_name or make_run_name(spec.name, arch, loss_name, seed=seed)
+    out_metrics_dir = Path(metrics_dir) if metrics_dir is not None else METRICS_DIR
+    out_metrics_dir.mkdir(parents=True, exist_ok=True)
+    out_ckpt_dir = Path(checkpoints_dir) if checkpoints_dir is not None else CHECKPOINTS_DIR
 
     device = select_torch_device()
     use_amp = device.type == "cuda"
@@ -232,21 +239,28 @@ def train_and_evaluate(
         zero_division=0,
     )
 
-    ckpt_path = CHECKPOINTS_DIR / f"{run_name}.pt"
-    torch.save(
-        {
-            "run_name": run_name,
-            "dataset": spec.name,
-            "arch": arch.lower(),
-            "loss": loss_name.lower(),
-            "num_classes": spec.num_classes,
-            "dropout_p": dropout_p,
-            "temperature": temperature,
-            "recommended_threshold": val_threshold_15pct,
-            "state_dict": best_state,
-        },
-        ckpt_path,
-    )
+    ckpt_rel: str | None = None
+    if save_checkpoint:
+        out_ckpt_dir.mkdir(parents=True, exist_ok=True)
+        ckpt_path = out_ckpt_dir / f"{run_name}.pt"
+        torch.save(
+            {
+                "run_name": run_name,
+                "dataset": spec.name,
+                "arch": arch.lower(),
+                "loss": loss_name.lower(),
+                "num_classes": spec.num_classes,
+                "dropout_p": dropout_p,
+                "temperature": temperature,
+                "recommended_threshold": val_threshold_15pct,
+                "state_dict": best_state,
+            },
+            ckpt_path,
+        )
+        try:
+            ckpt_rel = str(ckpt_path.relative_to(CHECKPOINTS_DIR.parents[1]))
+        except ValueError:
+            ckpt_rel = str(ckpt_path)
 
     result: dict[str, object] = {
         "run_name": run_name,
@@ -288,10 +302,10 @@ def train_and_evaluate(
         "selective_prediction_temp_only": selective_temp_only,
         "confusion_matrix": cm,
         "per_class_report": per_class,
-        "checkpoint_path": str(ckpt_path.relative_to(CHECKPOINTS_DIR.parents[1])),
+        "checkpoint_path": ckpt_rel,
     }
 
-    metrics_path = METRICS_DIR / f"{run_name}.json"
+    metrics_path = out_metrics_dir / f"{run_name}.json"
     metrics_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
         f"[{run_name}] DONE | test_acc={test_metrics_cal['accuracy']:.4f} | "

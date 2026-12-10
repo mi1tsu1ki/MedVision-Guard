@@ -92,6 +92,8 @@ const els = {
   vlmMeta: document.getElementById("vlm-meta"),
   vlmText: document.getElementById("vlm-text"),
   benchKpiRow: document.getElementById("bench-kpi-row"),
+  multiseedCard: document.getElementById("multiseed-card"),
+  multiseedSubtitle: document.getElementById("multiseed-subtitle"),
   figuresCard: document.getElementById("figures-card"),
   figuresGallery: document.getElementById("figures-gallery"),
   lightbox: document.getElementById("lightbox"),
@@ -763,6 +765,69 @@ async function loadBenchmarks() {
     `;
     runsBody.appendChild(tr);
   });
+
+  const ms = data.multiseed;
+  const msBody = document.querySelector("#multiseed-table tbody");
+  if (ms && ms.configs && els.multiseedCard && msBody) {
+    const CONFIG_ORDER = [
+      "dermamnist_resnet50_ce",
+      "dermamnist_resnet50_weighted_ce",
+      "dermamnist_resnet50_weighted_ce_lr15e4",
+      "dermamnist_resnet50_focal",
+      "dermamnist_densenet121_weighted_ce",
+      "dermamnist_convnext_tiny_weighted_ce",
+      "pneumoniamnist_resnet50_weighted_ce",
+      "pneumoniamnist_convnext_tiny_weighted_ce",
+    ];
+    const fmtPct = (stat) => `${(stat.mean * 100).toFixed(2)}±${(stat.std * 100).toFixed(2)}%`;
+    const fmtDec = (stat) => `${stat.mean.toFixed(4)}±${stat.std.toFixed(4)}`;
+
+    els.multiseedCard.classList.remove("hidden");
+    const pairs = ms.paired_comparisons || {};
+    const cVsRLr15 = pairs.dermamnist_convnext_vs_resnet50_same_lr_15e4?.metrics?.macro_f1;
+    const pneuPair = pairs.pneumoniamnist_convnext_vs_resnet50?.metrics?.accuracy;
+    let subText = `基于随机种子 ${(ms.seeds || [42, 123, 2026]).join(", ")}（n=${Number(ms.n_seeds || 3)}）独立重训与评估的均值±标准差统计。`;
+    if (cVsRLr15) {
+      subText += ` 同学习率配对 t 检验 (lr=1.5e-4): ConvNeXt-Tiny 相比 ResNet50+WCE Macro-F1 +${(cVsRLr15.mean_diff * 100).toFixed(2)} pp (p=${cVsRLr15.p_value.toFixed(4)})。`;
+    }
+    if (pneuPair) {
+      subText += ` PneumoniaMNIST 跨种子特异度方差较大，两骨干准确率差异不显著 (p=${pneuPair.p_value.toFixed(3)})。`;
+    }
+    els.multiseedSubtitle.textContent = subText;
+
+    msBody.innerHTML = "";
+    const orderedKeys = CONFIG_ORDER.filter((k) => ms.configs[k]).concat(
+      Object.keys(ms.configs).filter((k) => !CONFIG_ORDER.includes(k))
+    );
+    orderedKeys.forEach((key) => {
+      const cfg = ms.configs[key];
+      const m = cfg.metrics || {};
+      const tr = document.createElement("tr");
+      if (cfg.arch === "convnext_tiny" && cfg.dataset === "dermamnist") tr.className = "best-row";
+      const ctrlTag = cfg.canonical === false ? " [同LR对照]" : "";
+      const modelLabel = `${ARCH_LABEL[cfg.arch] || cfg.arch} / ${LOSS_LABEL[cfg.loss] || cfg.loss}${ctrlTag}`;
+      const dsLabel =
+        cfg.dataset === "dermamnist"
+          ? "DermaMNIST"
+          : cfg.dataset === "pneumoniamnist"
+            ? "PneumoniaMNIST"
+            : cfg.dataset;
+      tr.innerHTML = `
+        <td title="${escapeHtml(key)}"><strong>${escapeHtml(modelLabel)}</strong></td>
+        <td>${escapeHtml(dsLabel)}</td>
+        <td class="mono-val">${Number(cfg.lr).toExponential(1)}</td>
+        <td class="mono-val">${fmtPct(m.accuracy)}</td>
+        <td class="mono-val">${fmtPct(m.balanced_accuracy)}</td>
+        <td class="mono-val"><strong>${fmtPct(m.macro_f1)}</strong></td>
+        <td class="mono-val">${fmtDec(m.roc_auc)}</td>
+        <td class="mono-val">${fmtDec(m.ece_after)}</td>
+        <td class="mono-val">${fmtDec(m.aurc)}</td>
+        <td class="mono-val"><strong>${fmtPct(m.accuracy_at_15pct_rejection)}</strong></td>
+        <td class="mono-val">${fmtPct(m.val_on_test_accepted_accuracy)}</td>
+      `;
+      msBody.appendChild(tr);
+    });
+  }
 
   const vlmBody = document.querySelector("#vlm-table tbody");
   vlmBody.innerHTML = "";

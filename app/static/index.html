@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedVision-Guard | 医学影像不确定性拒识与可解释筛查工作台</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261211c" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261211d" />
 </head>
 <body>
   <header class="topbar">
@@ -254,8 +254,8 @@
       <div id="bench-kpi-row" class="bench-kpi-row"></div>
 
       <div class="card">
-        <h2>真实测试集定量对比与消融实验结果</h2>
-        <p class="subtitle">以下指标均在本机 RTX 4060 Laptop 8GB GPU 实测生成，包含标准交叉熵与类别平衡损失消融、多骨干对比、Temperature Scaling 校准及 15% 不确定性拒识收益。</p>
+        <h2>真实测试集定量对比与消融实验结果（seed = 42 代表性运行）</h2>
+        <p class="subtitle">以下指标均在本机 RTX 4060 Laptop 8GB GPU 实测生成（固定随机种子 42），包含标准交叉熵与类别平衡损失消融、多骨干对比、Temperature Scaling 校准及 15% 不确定性拒识收益。</p>
         <div class="table-wrap">
           <table id="runs-table">
             <thead>
@@ -270,6 +270,31 @@
                 <th>AURC ↓</th>
                 <th>15% 拒识 Acc</th>
                 <th>误差拦截率</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="multiseed-card" class="card hidden" style="margin-top: 18px;">
+        <h2>多随机种子（n = 3）稳定性统计与同学习率控制消融</h2>
+        <p id="multiseed-subtitle" class="subtitle"></p>
+        <div class="table-wrap">
+          <table id="multiseed-table">
+            <thead>
+              <tr>
+                <th>实验配置</th>
+                <th>数据集</th>
+                <th>学习率</th>
+                <th>Accuracy (mean±std)</th>
+                <th>Bal-Acc (mean±std)</th>
+                <th>Macro-F1 (mean±std)</th>
+                <th>ROC-AUC</th>
+                <th>ECE (校准后)</th>
+                <th>AURC ↓</th>
+                <th>15% 拒识 Acc</th>
+                <th>验证阈值测试 Acc</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -317,6 +342,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261211c"></script>
+  <script src="/static/app.js?v=20261211d"></script>
 </body>
 </html>

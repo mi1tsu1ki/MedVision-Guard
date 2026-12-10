@@ -131,3 +131,64 @@ def test_ollama_loopback_bypasses_env_proxy(monkeypatch) -> None:
     status = check_ollama_status("http://127.0.0.1:11434")
     assert status["available"] is True
     assert captured_trust_env == [False]
+
+
+def test_multiseed_resolve_and_aggregation(tmp_path: Path, monkeypatch) -> None:
+    import json
+    import sys
+
+    scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    import run_multiseed_experiments as rme
+
+    metrics_dir = tmp_path / "metrics"
+    multiseed_dir = metrics_dir / "multiseed"
+    metrics_dir.mkdir(parents=True)
+    multiseed_dir.mkdir(parents=True)
+    monkeypatch.setattr(rme, "METRICS_DIR", metrics_dir)
+    monkeypatch.setattr(rme, "MULTISEED_DIR", multiseed_dir)
+    monkeypatch.setattr(rme, "SUMMARY_PATH", metrics_dir / "multiseed_summary.json")
+
+    cfg_canon = {"config_id": "dermamnist_resnet50_weighted_ce", "canonical": True, "dataset": "dermamnist", "arch": "resnet50", "loss_name": "weighted_ce", "epochs": 12, "lr": 3e-4}
+    cfg_ctrl = {"config_id": "dermamnist_resnet50_weighted_ce_lr15e4", "canonical": False, "dataset": "dermamnist", "arch": "resnet50", "loss_name": "weighted_ce", "epochs": 12, "lr": 1.5e-4}
+
+    # Canonical s42 maps to frozen top-level metrics_dir; other seeds/non-canonical go to multiseed_dir
+    _, path_42, frozen_42 = rme._resolve_run_path(cfg_canon, 42)
+    _, path_123, frozen_123 = rme._resolve_run_path(cfg_canon, 123)
+    _, path_ctrl_42, frozen_ctrl_42 = rme._resolve_run_path(cfg_ctrl, 42)
+    assert frozen_42 is True and path_42 == metrics_dir / "dermamnist_resnet50_weighted_ce_s42.json"
+    assert frozen_123 is False and path_123 == multiseed_dir / "dermamnist_resnet50_weighted_ce_s123.json"
+    assert frozen_ctrl_42 is False and path_ctrl_42 == multiseed_dir / "dermamnist_resnet50_weighted_ce_lr15e4_s42.json"
+
+    def _mock_run(f1: float, acc: float) -> dict[str, object]:
+        return {
+            "dataset": "dermamnist",
+            "temperature": 1.5,
+            "train_time_seconds": 100.0,
+            "test_metrics_calibrated": {"accuracy": acc, "balanced_accuracy": acc - 0.05, "macro_f1": f1, "roc_auc": 0.98},
+            "test_calibration_before": {"ece": 0.04, "brier": 0.15, "nll": 0.35},
+            "test_calibration_temp_only": {"ece": 0.02},
+            "test_calibration_after": {"ece": 0.015, "brier": 0.14, "nll": 0.29},
+            "selective_prediction_temp_only": {"aurc": 0.015},
+            "selective_prediction": {
+                "aurc": 0.014,
+                "accuracy_at_15pct_rejection": acc + 0.05,
+                "error_capture_at_15pct_rejection": 0.62,
+                "recommended_threshold_15pct": 0.30,
+                "val_threshold_on_test": {"rejection_rate": 0.14, "accepted_accuracy": acc + 0.045, "error_capture_rate": 0.59},
+            },
+        }
+
+    for seed, f1_c, f1_r in [(42, 0.88, 0.82), (123, 0.89, 0.83), (2026, 0.87, 0.81)]:
+        (multiseed_dir / f"dermamnist_convnext_tiny_weighted_ce_s{seed}.json" if seed != 42 else metrics_dir / "dermamnist_convnext_tiny_weighted_ce_s42.json").write_text(
+            json.dumps(_mock_run(f1_c, 0.92)), encoding="utf-8"
+        )
+        (multiseed_dir / f"dermamnist_resnet50_weighted_ce_lr15e4_s{seed}.json").write_text(
+            json.dumps(_mock_run(f1_r, 0.89)), encoding="utf-8"
+        )
+
+    summary = rme.build_multiseed_summary(seeds=(42, 123, 2026))
+    pair = summary["paired_comparisons"]["dermamnist_convnext_vs_resnet50_same_lr_15e4"]["metrics"]["macro_f1"]
+    assert abs(pair["mean_diff"] - 0.06) < 1e-9
+    assert pair["n_seeds"] == 3

@@ -225,7 +225,7 @@ def get_all_metrics() -> dict[str, Any]:
     runs: list[dict[str, Any]] = []
     if METRICS_DIR.exists():
         for file in sorted(METRICS_DIR.glob("*.json")):
-            if file.name == "summary.json" or file.name.startswith("vlm_benchmark"):
+            if file.name in {"summary.json", "multiseed_summary.json"} or file.name.startswith("vlm_benchmark"):
                 continue
             data = json.loads(file.read_text(encoding="utf-8"))
             if not isinstance(data, dict) or "run_name" not in data:
@@ -249,11 +249,15 @@ def get_all_metrics() -> dict[str, Any]:
             )
 
     vlm_benchmarks: list[dict[str, Any]] = []
+    multiseed_summary: dict[str, Any] | None = None
     if METRICS_DIR.exists():
         for file in sorted(METRICS_DIR.glob("vlm_benchmark_*.json")):
             vlm_benchmarks.append(json.loads(file.read_text(encoding="utf-8")))
+        ms_path = METRICS_DIR / "multiseed_summary.json"
+        if ms_path.exists():
+            multiseed_summary = json.loads(ms_path.read_text(encoding="utf-8"))
 
-    return {"runs": runs, "vlm_benchmarks": vlm_benchmarks}
+    return {"runs": runs, "vlm_benchmarks": vlm_benchmarks, "multiseed": multiseed_summary}
 
 
 _FIGURE_TITLES: dict[str, str] = {
@@ -264,6 +268,7 @@ _FIGURE_TITLES: dict[str, str] = {
     "fig_selective_arc.png": "不确定性拒识-准确率提升曲线 (ARC) 与误诊拦截率",
     "fig_gradcam_cases.png": "典型病例 Grad-CAM 病灶热力图与高危漏诊拦截案例",
     "fig_vlm_comparison.png": "专有微调视觉模型与本地 Qwen2.5-VL-7B 分层对比",
+    "fig_multiseed_robustness.png": "多种子实验稳定性、同学习率消融与跨模态选择性拒识提升",
 }
 
 

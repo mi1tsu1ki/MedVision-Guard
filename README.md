@@ -14,7 +14,7 @@ MedVision-Guard 是一个面向《医学人工智能导论》课程设计与开�
 3. **临床安全拒识门控（Selective Abstention）**：当样本综合不确定性评分 $U \ge \tau$ 时主动拒识并标记为「建议专科医师复核」，生成准确率-拒识率曲线（ARC）与风险-覆盖率曲线（AURC）。
 4. **原生 Grad-CAM 病灶可解释性**：实时输出 224×224 热力图叠加影像，计算高关注区域占比与峰值坐标，辅助医生核查模型关注部位是否贴合病灶。
 5. **本地 VLM 协同与同集定量对比**：支持通过本地 Ollama 结合显存大小自动匹配并调用适用的视觉大模型（如 8GB 显存下自动选择 `Qwen2.5-VL-7B`，离线状态自动优雅降级不影响核心筛查），并提供与专有视觉模型的同测试子集精度与耗时对比基准。
-6. **跨平台硬件自适应与开箱即用 Web 工作台**：自动侦测本机算力（NVIDIA CUDA GPU / Apple Silicon MPS 统一内存 / 纯 CPU）以匹配视觉骨干、MC 采样次数与显存匹配的 Ollama VLM（高配 CUDA / 16GB+ Apple MPS 优选 `ConvNeXt-Tiny` + `M=8`，8GB Apple MPS / 紧凑显卡 / 纯 CPU 优先推荐轻量 `DenseNet121`）；提供 `start_web.bat`（Windows）与 `start_web.sh`（macOS / Linux）一键启动及 7 张实验图表放大看板。
+6. **跨平台硬件自适应与开箱即用 Web 工作台**：自动侦测本机算力（NVIDIA CUDA GPU / Apple Silicon MPS 统一内存 / 纯 CPU）以匹配视觉骨干、MC 采样次数与显存匹配的 Ollama VLM（高配 CUDA / 16GB+ Apple MPS 优选 `ConvNeXt-Tiny` + `M=8`，8GB Apple MPS / 紧凑显卡 / 纯 CPU 优先推荐轻量 `DenseNet121`）；提供 `start_web.bat`（Windows）与 `start_web.sh`（macOS / Linux）一键启动及 8 张实验图表放大看板。
 
 ---
 
@@ -37,7 +37,8 @@ medvision-guard/
 ├── docs/                        # Web 工作台与实验看板实机截图
 ├── scripts/
 │   ├── download_weights.py      # 从 GitHub Release 一键下载预训练权重 (免重训)
-│   ├── run_experiments.py       # 一键运行全套对比与消融实验
+│   ├── run_experiments.py       # 一键运行全套对比与消融实验 (seed=42)
+│   ├── run_multiseed_experiments.py  # 多种子 (42/123/2026) 复现、同学习率消融与配对 t 检验
 │   ├── reevaluate_calibration_and_selective.py  # 基于验证集门限与 1% 格点重算拒识指标
 │   ├── benchmark_vlm.py         # 本地 Ollama Qwen2.5-VL-7B 分层对比评测
 │   ├── export_samples.py        # 导出真实测试集演示样本
@@ -103,8 +104,11 @@ python scripts/download_weights.py
 # 训练单个模型（首次运行会自动下载 MedMNIST 224x224 至 ./data）
 python -m medvision_guard.cli train --dataset dermamnist --arch convnext_tiny --loss weighted_ce --epochs 12
 
-# 或一键复现全部对比与消融实验
+# 或一键复现全部对比与消融实验（seed=42）
 python scripts/run_experiments.py
+
+# 复现 3 个随机种子 (42, 123, 2026) 与同学习率控制消融（自动汇总 mean±std 与配对 t 检验）
+python scripts/run_multiseed_experiments.py
 
 # 导出 Web 演示样本并生成实验分析图表
 python scripts/export_samples.py
@@ -141,7 +145,9 @@ pytest -v
 
 ## 实测基准结果（RTX 4060 Laptop 8GB）
 
-在 MedMNIST v2 官方统一划分测试集上的实测性能（温度缩放 + MC Dropout 校准后）：
+### 单种子代表性结果（`seed = 42`）
+
+在 MedMNIST v2 官方统一划分测试集上的代表性实测性能（温度缩放 + MC Dropout 校准后）：
 
 | 数据集 | 架构 / 损失函数 | Accuracy | Balanced Acc | Macro-F1 | ROC-AUC | ECE (校准前 → 后) | 15% 拒识后准确率 | 误诊拦截率 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -152,6 +158,26 @@ pytest -v
 | **DermaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **91.47%** | **87.21%** | **87.19%** | **0.9896** | 0.0368 → **0.0127** | **96.77%** | **67.84%** |
 | PneumoniaMNIST | ResNet50 / Weighted-CE | 94.23% | 92.39% | 93.64% | 0.9890 | 0.0437 → 0.0416 | 97.92% | 69.44% |
 | **PneumoniaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **95.67%** | **94.32%** | **95.28%** | **0.9951** | 0.0345 → **0.0317** | **98.68%** | **74.07%** |
+
+### 多随机种子稳定性与同学习率控制消融（`seed = 42, 123, 2026`, `n = 3`）
+
+为排除单一种子偶然性与学习率（`lr`）差异的混杂效应，我们在 3 个独立随机种子下完整重训全部 7 个规范配置并增设同学习率对照实验（`DermaMNIST ResNet50 / Weighted-CE @ lr=1.5e-4`）：
+
+| 数据集 | 架构 / 损失函数 | 学习率 | Accuracy | Balanced Acc | Macro-F1 | ROC-AUC | 校准后 ECE | 15% 拒识后 Acc | 验证阈值测试 Acc |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| DermaMNIST | ResNet50 / CE | 3.0e-4 | 90.12±0.95% | 81.48±2.67% | 83.04±1.95% | 0.9865±0.0019 | 0.0150±0.0031 | 95.76±0.42% | 95.39±0.56% |
+| DermaMNIST | ResNet50 / Weighted-CE | 3.0e-4 | 90.34±0.45% | 84.55±0.12% | 84.85±0.64% | 0.9871±0.0010 | 0.0170±0.0028 | 95.79±0.24% | 95.46±0.18% |
+| DermaMNIST | ResNet50 / WCE [同LR对照] | 1.5e-4 | 89.31±0.81% | 82.29±1.23% | 82.39±1.67% | 0.9838±0.0020 | 0.0190±0.0043 | 95.01±0.56% | 94.55±0.53% |
+| DermaMNIST | ResNet50 / Focal | 3.0e-4 | 89.09±0.32% | 82.48±1.13% | 82.67±0.78% | 0.9842±0.0007 | 0.0225±0.0010 | 95.03±0.32% | 94.87±0.36% |
+| DermaMNIST | DenseNet121 / Weighted-CE | 3.0e-4 | 89.56±0.62% | 82.77±0.74% | 83.17±0.42% | 0.9872±0.0010 | 0.0155±0.0031 | 95.70±0.28% | 95.64±0.36% |
+| **DermaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | 1.5e-4 | **91.80±0.38%** | **87.94±0.85%** | **88.13±0.83%** | **0.9898±0.0007** | **0.0114±0.0013** | **96.95±0.30%** | **96.80±0.03%** |
+| PneumoniaMNIST | ResNet50 / Weighted-CE | 3.0e-4 | **94.71±2.36%** | **93.06±3.19%** | **94.16±2.68%** | 0.9914±0.0027 | **0.0363±0.0098** | **97.80±0.58%** | **98.71±0.37%** |
+| PneumoniaMNIST | ConvNeXt-Tiny / Weighted-CE | 1.5e-4 | 94.07±2.37% | 92.24±3.20% | 93.43±2.76% | **0.9938±0.0017** | 0.0382±0.0122 | 97.55±1.36% | 98.53±0.64% |
+
+关键配对 *t* 检验（双侧，`df = 2`）：
+- **皮肤镜长尾骨干优势显著**：在严格相同学习率（`1.5e-4`）下，`ConvNeXt-Tiny` 相比 `ResNet50 / Weighted-CE` 将 Macro-F1 提升 **+5.74 pp**（`p = 0.0073`）、Balanced-Acc 提升 **+5.66 pp**（`p = 0.0034`）、AURC 降低 **0.0068**（`p = 0.0202`）；相比 `DenseNet121` 提升 **+4.96 pp**（`p = 0.0070`），相比默认最优学习率（`3.0e-4`）的 `ResNet50 / Weighted-CE` 仍提升 **+3.28 pp**（`p = 0.0556`，AURC `p = 0.0277`）。
+- **类别不平衡权重提升均值**：在 `ResNet50` 上 `Weighted-CE` 相比 `CE` 将 Balanced-Acc 从 `81.48±2.67%` 提升至 `84.55±0.12%`（+3.07 pp，标准差大幅收敛），虽在 `n=3` 配对检验中未达 0.05 显著阈值（`p = 0.1748`），但显著降低了不同随机初始化下的波动。
+- **跨模态诚实边界分析（PneumoniaMNIST）**：`seed=42` 单轮虽表现出 `ConvNeXt-Tiny` 高于 `ResNet50`，但三随机种子复现揭示两组模型在阴性特异度上存在较大跨种子波动（`86.47±6.53%` vs `84.90±6.54%`，尽管肺炎召回率均稳定高于 `99.5%`），全量准确率均值差异在统计学上不显著（`94.07%` vs `94.71%`，`p = 0.6090`）；然而 15% 选择性拒识门控仍可将两者的通过样本准确率稳健提升并收紧至 **`97.80±0.58%`** 与 **`97.55±1.36%`**，验证了不确定性门控对跨种子分布漂移的缓冲作用。
 
 ### 同测试子集配对对比：专有微调模型 vs 本地通用多模态大模型 (`Qwen2.5-VL-7B`)
 
@@ -177,5 +203,6 @@ pytest -v
 ### 典型实验可视化
 
 ![Accuracy-Rejection Curve](outputs/figures/fig_selective_arc.png)
+![Multi-seed Robustness and Controlled Ablation](outputs/figures/fig_multiseed_robustness.png)
 ![Grad-CAM and Uncertainty Cases](outputs/figures/fig_gradcam_cases.png)
 ![Domain Model vs Local VLM](outputs/figures/fig_vlm_comparison.png)
