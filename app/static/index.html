@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedVision-Guard | 医学影像不确定性拒识与可解释筛查工作台</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261209g" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261210h" />
 </head>
 <body>
   <header class="topbar">
@@ -58,10 +58,10 @@
 
             <div class="field">
               <div class="label-between">
-                <span>拒识不确定性阈值 τ：<strong id="threshold-val" class="mono-val">0.30</strong></span>
-                <button id="reset-tau-btn" type="button" class="mini-btn" title="恢复该模型 15% 拒识预算推荐阈值">恢复推荐值</button>
+                <span>拒识不确定性阈值 τ：<strong id="threshold-val" class="mono-val">0.287</strong></span>
+                <button id="reset-tau-btn" type="button" class="mini-btn" title="恢复该模型验证集 15% 标定推荐阈值">恢复推荐值</button>
               </div>
-              <input id="threshold-slider" type="range" min="0.05" max="0.90" step="0.01" value="0.30" />
+              <input id="threshold-slider" type="range" min="0.005" max="0.900" step="0.001" value="0.287" />
               <small>综合不确定性 U ≥ τ 时主动拒识并移交专科医师复核</small>
             </div>
 
@@ -196,7 +196,7 @@
                 </div>
                 <div class="img-card">
                   <div class="img-header">
-                    <span>Grad-CAM 病灶定位热力图</span>
+                    <span id="cam-title">Grad-CAM 病灶定位热力图</span>
                     <small id="cam-stats">-</small>
                   </div>
                   <div class="viewer-stage cam-overlay-stage">
@@ -317,6 +317,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261209g"></script>
+  <script src="/static/app.js?v=20261210h"></script>
 </body>
 </html>

@@ -333,7 +333,7 @@ async def screen_scan(
         engine.screen_image,
         image=image,
         uncertainty_threshold=uncertainty_threshold,
-        mc_passes=max(1, min(mc_passes, 25)),
+        mc_passes=max(1, min(mc_passes, 16)),
         with_vlm=with_vlm,
         vlm_model=selected_vlm,
         vlm_prechecked_status=ollama_status,

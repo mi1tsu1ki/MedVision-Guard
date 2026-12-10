@@ -72,24 +72,26 @@ class ScreeningEngine:
     def _predict_probs(self, tensor: torch.Tensor, mc_passes: int) -> dict[str, np.ndarray]:
         use_amp = self.device.type == "cuda"
         autocast_ctx = torch.amp.autocast("cuda") if use_amp else nullcontext()
+
+        if mc_passes > 1:
+            passes: list[np.ndarray] = []
+            set_mc_dropout_mode(self.model, enabled=True)
+            try:
+                for _ in range(mc_passes):
+                    with autocast_ctx:
+                        logits = self.model(tensor)
+                    probs = F.softmax(logits.float() / max(self.temperature, 1e-4), dim=1).cpu().numpy()
+                    passes.append(probs)
+            finally:
+                set_mc_dropout_mode(self.model, enabled=False)
+            mc_probs = np.stack(passes, axis=0)
+            return compute_uncertainty_scores(det_probs=mc_probs[0], mc_probs=mc_probs)
+
         set_mc_dropout_mode(self.model, enabled=False)
         with autocast_ctx:
             det_logits = self.model(tensor)
         det_probs = F.softmax(det_logits.float() / max(self.temperature, 1e-4), dim=1).cpu().numpy()
-
-        mc_probs = None
-        if mc_passes > 1:
-            passes: list[np.ndarray] = []
-            set_mc_dropout_mode(self.model, enabled=True)
-            for _ in range(mc_passes):
-                with autocast_ctx:
-                    logits = self.model(tensor)
-                probs = F.softmax(logits.float() / max(self.temperature, 1e-4), dim=1).cpu().numpy()
-                passes.append(probs)
-            set_mc_dropout_mode(self.model, enabled=False)
-            mc_probs = np.stack(passes, axis=0)
-
-        return compute_uncertainty_scores(det_probs=det_probs, mc_probs=mc_probs)
+        return compute_uncertainty_scores(det_probs=det_probs, mc_probs=None)
 
     def screen_image(
         self,

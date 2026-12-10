@@ -21,7 +21,7 @@ WEIGHT_ASSETS: tuple[dict[str, str], ...] = (
     {
         "filename": "dermamnist_convnext_tiny_weighted_ce_s42.pt",
         "sha256": "eba76356357bdc5581bcd7f08b706c9ecc3455e0aed2626d9dcfd279b1cb49f8",
-        "desc": "DermaMNIST 7-class skin lesion GPU flagship (ConvNeXt-Tiny + Weighted-CE, Macro-F1 87.34%)",
+        "desc": "DermaMNIST 7-class skin lesion GPU flagship (ConvNeXt-Tiny + Weighted-CE, Macro-F1 87.19%)",
         "tier": "flagship",
     },
     {
@@ -33,7 +33,7 @@ WEIGHT_ASSETS: tuple[dict[str, str], ...] = (
     {
         "filename": "dermamnist_densenet121_weighted_ce_s42.pt",
         "sha256": "83892f336127ac36005d3b03f40fc54d7b67934da81f5476c5a1d35c3991c296",
-        "desc": "DermaMNIST lightweight CPU/compact-VRAM adaptive model (DenseNet121, 27 MB, Macro-F1 83.55%)",
+        "desc": "DermaMNIST lightweight CPU/compact-VRAM adaptive model (DenseNet121, 27 MB, Macro-F1 83.01%)",
         "tier": "lightweight",
     },
 )

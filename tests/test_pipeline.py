@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import torch
 from PIL import Image
 
 from medvision_guard.configs import SUPPORTED_ARCHS, get_dataset_spec
 from medvision_guard.explain import GradCAM, render_gradcam_overlay
 from medvision_guard.models import build_model, set_mc_dropout_mode
+from medvision_guard.pipeline import ScreeningEngine
 from medvision_guard.vlm import parse_vlm_class_index
 
 
@@ -48,3 +51,41 @@ def test_gradcam_works_inside_no_grad_context() -> None:
         hm, pred_cls, _ = cam.generate(x)
     assert hm.shape == (224, 224)
     assert 0 <= pred_cls < 7
+
+
+def test_predict_probs_skips_redundant_deterministic_pass(tmp_path: Path) -> None:
+    model = build_model("densenet121", num_classes=2, pretrained=False, dropout_p=0.25)
+    ckpt_path = tmp_path / "pneumoniamnist_densenet121_weighted_ce_s42.pt"
+    torch.save(
+        {
+            "run_name": "pneumoniamnist_densenet121_weighted_ce_s42",
+            "dataset": "pneumoniamnist",
+            "arch": "densenet121",
+            "loss": "weighted_ce",
+            "num_classes": 2,
+            "dropout_p": 0.25,
+            "temperature": 1.15,
+            "recommended_threshold": 0.2,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_path,
+    )
+
+    engine = ScreeningEngine(ckpt_path, device=torch.device("cpu"))
+    forward_calls = 0
+
+    def _count_forward(_module, _inputs, _outputs) -> None:
+        nonlocal forward_calls
+        forward_calls += 1
+
+    handle = engine.model.register_forward_hook(_count_forward)
+    try:
+        x = torch.randn(1, 3, 224, 224)
+        engine._predict_probs(x, mc_passes=4)
+        assert forward_calls == 4
+
+        forward_calls = 0
+        engine._predict_probs(x, mc_passes=1)
+        assert forward_calls == 1
+    finally:
+        handle.remove()

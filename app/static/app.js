@@ -6,7 +6,7 @@ const state = {
   selectedVlm: "qwen2.5vl:7b",
   selectedFile: null,
   selectedSampleId: null,
-  recommendedTau: 0.30,
+  recommendedTau: 0.287,
   autoBooted: false,
   history: [],
   activeHistoryId: null,
@@ -57,6 +57,7 @@ const els = {
   imgInput: document.getElementById("img-input"),
   imgCamBase: document.getElementById("img-cam-base"),
   imgCam: document.getElementById("img-cam"),
+  camTitle: document.getElementById("cam-title"),
   camStats: document.getElementById("cam-stats"),
   camOpacitySlider: document.getElementById("cam-opacity-slider"),
   camOpacityVal: document.getElementById("cam-opacity-val"),
@@ -199,7 +200,10 @@ function onModelChange() {
   state.currentDataset = nextDataset;
 
   if (selected.recommended_threshold != null) {
-    const tau = Number(selected.recommended_threshold).toFixed(2);
+    const minTau = Number(els.thresholdSlider.min) || 0.005;
+    const maxTau = Number(els.thresholdSlider.max) || 0.9;
+    const clamped = Math.min(maxTau, Math.max(minTau, Number(selected.recommended_threshold)));
+    const tau = clamped.toFixed(3);
     state.recommendedTau = Number(tau);
     els.thresholdSlider.value = tau;
     els.thresholdVal.textContent = tau;
@@ -296,10 +300,10 @@ async function loadSamples(dataset, autoPick = false) {
 function setupInputs() {
   els.modelSelect.addEventListener("change", onModelChange);
   els.thresholdSlider.addEventListener("input", () => {
-    els.thresholdVal.textContent = Number(els.thresholdSlider.value).toFixed(2);
+    els.thresholdVal.textContent = Number(els.thresholdSlider.value).toFixed(3);
   });
   els.resetTauBtn.addEventListener("click", () => {
-    const tau = state.recommendedTau.toFixed(2);
+    const tau = state.recommendedTau.toFixed(3);
     els.thresholdSlider.value = tau;
     els.thresholdVal.textContent = tau;
     if (state.selectedSampleId || state.selectedFile) {
@@ -495,10 +499,10 @@ function renderResult(data) {
 
   const tauPct = Math.max(0, Math.min(100, data.uncertainty_threshold * 100));
   const uPct = Math.max(1, Math.min(99, data.combined_uncertainty * 100));
-  els.gateGaugeSummary.textContent = `U = ${data.combined_uncertainty.toFixed(3)} ${data.abstained ? "≥" : "<"} τ = ${data.uncertainty_threshold.toFixed(2)} (${data.abstained ? "触发拒识" : "自动通过"})`;
+  els.gateGaugeSummary.textContent = `U = ${data.combined_uncertainty.toFixed(3)} ${data.abstained ? "≥" : "<"} τ = ${data.uncertainty_threshold.toFixed(3)} (${data.abstained ? "触发拒识" : "自动通过"})`;
   els.gateAcceptZone.style.width = `${tauPct}%`;
   els.gateTauMarker.style.left = `${tauPct}%`;
-  els.gateTauLabel.textContent = `τ=${data.uncertainty_threshold.toFixed(2)}`;
+  els.gateTauLabel.textContent = `τ=${data.uncertainty_threshold.toFixed(3)}`;
   els.gateUPin.style.left = `${uPct}%`;
   els.gateUPin.className = `gate-u-pin ${data.abstained ? "rejected" : ""}`;
 
@@ -507,6 +511,12 @@ function renderResult(data) {
   els.imgCamBase.src = inputSrc;
   els.imgCam.src = `data:image/png;base64,${data.gradcam_overlay_b64}`;
   els.imgCam.style.opacity = (Number(els.camOpacitySlider.value) / 100).toFixed(2);
+  const shortPred = data.predicted_label_zh.split("(")[0].trim();
+  if (els.camTitle) {
+    els.camTitle.textContent = data.abstained
+      ? `Grad-CAM 归因热力图（Top-1 候选：${shortPred}，已拒识）`
+      : `Grad-CAM 病灶热力图（归因类别：${shortPred}）`;
+  }
   const area = (data.gradcam_stats.high_attention_area_ratio * 100).toFixed(1);
   const peak = data.gradcam_stats.peak_xy;
   els.camStats.textContent = `高关注占比 ${area}% · 峰值坐标 (${peak[0]}, ${peak[1]})`;

@@ -75,8 +75,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt
-# 或使用完全锁定版本确保与实验环境一致：pip install -r requirements-lock.txt
-pip install -e .
+# 或使用跨平台锁定依赖清单（请先安装上方 PyTorch）：pip install -r requirements-lock.txt
+pip install --no-deps -e .
 ```
 
 ```bash
@@ -85,7 +85,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install torch torchvision
 pip install -r requirements.txt
-pip install -e .
+# 或使用跨平台锁定依赖清单（请先安装上方 PyTorch）：pip install -r requirements-lock.txt
+pip install --no-deps -e .
 ```
 
 ### 2. 获取模型权重（二选一：免重训直接下载 或 本地训练）
