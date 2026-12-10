@@ -10,7 +10,7 @@ import time
 from fastapi import FastAPI
 import uvicorn
 
-from medvision_guard.cli import _AutoOpenServer, _resolve_browser_url, _wait_until_ready_and_open, build_parser
+from medvision_guard.cli import _AutoOpenServer, _resolve_browser_url, _resolve_default_lr, _wait_until_ready_and_open, build_parser
 
 
 def _reserve_free_port() -> int:
@@ -121,3 +121,13 @@ def test_auto_open_server_launches_after_uvicorn_startup(monkeypatch) -> None:
     finally:
         server.should_exit = True
         thread.join(timeout=5.0)
+
+
+def test_cli_train_default_lr_adapts_by_arch() -> None:
+    parser = build_parser()
+    args = parser.parse_args(["train", "--arch", "convnext_tiny"])
+    assert args.lr is None
+    assert _resolve_default_lr("convnext_tiny", None) == 1.5e-4
+    assert _resolve_default_lr("resnet50", None) == 3e-4
+    assert _resolve_default_lr("densenet121", None) == 3e-4
+    assert _resolve_default_lr("convnext_tiny", 2e-4) == 2e-4

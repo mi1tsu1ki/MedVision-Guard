@@ -104,6 +104,13 @@ class _AutoOpenServer(uvicorn.Server):
         await super().shutdown(sockets=sockets)
 
 
+def _resolve_default_lr(arch: str, lr: float | None) -> float:
+    """Match paper/experiment-suite defaults when --lr is omitted (1.5e-4 for ConvNeXt-Tiny, 3e-4 otherwise)."""
+    if lr is not None:
+        return float(lr)
+    return 1.5e-4 if arch.lower().strip() == "convnext_tiny" else 3e-4
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="medvision-guard", description="MedVision-Guard CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -114,7 +121,12 @@ def build_parser() -> argparse.ArgumentParser:
     train_p.add_argument("--loss", choices=SUPPORTED_LOSSES, default="weighted_ce")
     train_p.add_argument("--epochs", type=int, default=12)
     train_p.add_argument("--batch-size", type=int, default=64)
-    train_p.add_argument("--lr", type=float, default=3e-4)
+    train_p.add_argument(
+        "--lr",
+        type=float,
+        default=None,
+        help="Initial learning rate (defaults to 1.5e-4 for convnext_tiny, 3e-4 otherwise).",
+    )
     train_p.add_argument("--dropout", type=float, default=0.25)
     train_p.add_argument("--mc-passes", type=int, default=10)
     train_p.add_argument("--seed", type=int, default=42)
@@ -145,7 +157,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             loss_name=args.loss,
             epochs=args.epochs,
             batch_size=args.batch_size,
-            lr=args.lr,
+            lr=_resolve_default_lr(args.arch, args.lr),
             dropout_p=args.dropout,
             mc_passes=args.mc_passes,
             seed=args.seed,

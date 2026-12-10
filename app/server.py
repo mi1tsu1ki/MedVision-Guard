@@ -19,7 +19,12 @@ from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
 from medvision_guard.configs import DATASET_SPECS, get_dataset_spec
-from medvision_guard.hardware import detect_hardware_profile, select_recommended_checkpoint
+from medvision_guard.hardware import (
+    _extract_arch_from_run_name,
+    _extract_dataset_from_run_name,
+    detect_hardware_profile,
+    select_recommended_checkpoint,
+)
 from medvision_guard.paths import CHECKPOINTS_DIR, FIGURES_DIR, METRICS_DIR, SAMPLES_DIR, configure_local_caches
 from medvision_guard.pipeline import ScreeningEngine, discover_checkpoints
 from medvision_guard.vlm import DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, check_ollama_status
@@ -121,6 +126,16 @@ def health() -> dict[str, Any]:
     }
 
 
+def _extract_loss_from_run_name(run_name: str) -> str:
+    if "_weighted_ce" in run_name:
+        return "weighted_ce"
+    if "_focal" in run_name:
+        return "focal"
+    if "_ce" in run_name:
+        return "ce"
+    return ""
+
+
 @app.get("/api/models")
 def list_models() -> dict[str, Any]:
     checkpoints = discover_checkpoints(CHECKPOINTS_DIR)
@@ -129,15 +144,20 @@ def list_models() -> dict[str, Any]:
     for item in checkpoints:
         run_name = item["run_name"]
         metrics_file = METRICS_DIR / f"{run_name}.json"
-        meta: dict[str, Any] = {"run_name": run_name}
+        meta: dict[str, Any] = {
+            "run_name": run_name,
+            "dataset": _extract_dataset_from_run_name(run_name) or None,
+            "arch": _extract_arch_from_run_name(run_name) or None,
+            "loss": _extract_loss_from_run_name(run_name) or None,
+        }
         if metrics_file.exists():
             data = json.loads(metrics_file.read_text(encoding="utf-8"))
             meta.update(
                 {
-                    "dataset": data.get("dataset"),
+                    "dataset": data.get("dataset") or meta["dataset"],
                     "dataset_display_zh": data.get("dataset_display_zh"),
-                    "arch": data.get("arch"),
-                    "loss": data.get("loss"),
+                    "arch": data.get("arch") or meta["arch"],
+                    "loss": data.get("loss") or meta["loss"],
                     "temperature": data.get("temperature"),
                     "recommended_threshold": data.get("selective_prediction", {}).get("recommended_threshold_15pct"),
                     "accuracy": data.get("test_metrics_calibrated", {}).get("accuracy"),
@@ -293,7 +313,7 @@ async def screen_scan(
     ):
         raise HTTPException(status_code=400, detail="拒识不确定性阈值 τ 必须位于 [0.0, 1.0] 范围内。")
 
-    engine = _get_engine(run_name)
+    engine = await run_in_threadpool(_get_engine, run_name)
     ground_truth: dict[str, Any] | None = None
 
     if file is not None:
@@ -321,6 +341,11 @@ async def screen_scan(
                 image = opened.convert("RGB")
         except HTTPException:
             raise
+        except Image.DecompressionBombError as exc:
+            raise HTTPException(
+                status_code=413,
+                detail=f"图像分辨率过大，单图总像素不能超过 {MAX_IMAGE_PIXELS:,}。",
+            ) from exc
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"无法解析图像文件: {exc}") from exc
     elif sample_id:

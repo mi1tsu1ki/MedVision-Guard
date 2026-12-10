@@ -10,6 +10,15 @@ const LOSS_SHORT = {
   focal: "Focal",
 };
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 const state = {
   models: [],
   currentDataset: null,
@@ -22,6 +31,9 @@ const state = {
   activeHistoryId: null,
   lastResult: null,
   currentLabel: "",
+  screenSeq: 0,
+  samplesSeq: 0,
+  activeScreenController: null,
 };
 
 const els = {
@@ -187,9 +199,10 @@ async function loadModels() {
   state.models.forEach((m) => {
     const opt = document.createElement("option");
     opt.value = m.run_name;
+    const baseName = [m.dataset, m.arch || m.run_name].filter(Boolean).join(" · ");
     const lossText = m.loss ? ` / ${LOSS_SHORT[m.loss] || m.loss}` : "";
     const f1Text = m.macro_f1 != null ? ` | F1 ${(m.macro_f1 * 100).toFixed(1)}%` : "";
-    opt.textContent = `${m.dataset || ""} · ${m.arch || m.run_name}${lossText}${f1Text}`;
+    opt.textContent = `${baseName}${lossText}${f1Text}`;
     els.modelSelect.appendChild(opt);
   });
 
@@ -241,6 +254,14 @@ function onModelChange() {
   syncModelMetaAndTau(selected);
 
   if (datasetChanged) {
+    state.activeScreenController?.abort();
+    state.activeScreenController = null;
+    state.screenSeq += 1;
+    els.runBtn.disabled = true;
+    els.runBtn.textContent = "执行不确定性筛查与热力图分析";
+    els.triggerVlmBtn.disabled = false;
+    els.triggerVlmBtn.textContent = "生成本地 VLM 辅助说明";
+
     state.selectedSampleId = null;
     state.selectedFile = null;
     state.history = [];
@@ -261,9 +282,12 @@ function onModelChange() {
 }
 
 async function loadSamples(dataset, autoPick = false) {
+  const seq = ++state.samplesSeq;
   const query = dataset ? `?dataset=${encodeURIComponent(dataset)}` : "";
   const res = await fetch(`/api/samples${query}`);
+  if (seq !== state.samplesSeq) return;
   const data = await res.json();
+  if (seq !== state.samplesSeq) return;
   const samples = data.samples || [];
   els.samplesGrid.innerHTML = "";
   els.samplesCount.textContent = samples.length ? `(${samples.length})` : "";
@@ -433,6 +457,15 @@ async function runScreening(opts = {}) {
   if (!state.selectedFile && !state.selectedSampleId) return;
   const useVlm = opts.forceVlm ? true : els.vlmToggle.checked;
 
+  const reqSampleId = state.selectedSampleId;
+  const reqFile = state.selectedFile;
+  const reqTitle = state.currentLabel || reqSampleId || "上传影像";
+
+  state.activeScreenController?.abort();
+  const controller = new AbortController();
+  state.activeScreenController = controller;
+  const seq = ++state.screenSeq;
+
   els.runBtn.disabled = true;
   els.runBtn.textContent = useVlm
     ? "正在运行视觉校准 + 本地 VLM 协同说明..."
@@ -443,10 +476,10 @@ async function runScreening(opts = {}) {
   }
 
   const form = new FormData();
-  if (state.selectedFile) {
-    form.append("file", state.selectedFile);
+  if (reqFile) {
+    form.append("file", reqFile);
   } else {
-    form.append("sample_id", state.selectedSampleId);
+    form.append("sample_id", reqSampleId);
   }
   if (els.modelSelect.value) {
     form.append("run_name", els.modelSelect.value);
@@ -457,32 +490,40 @@ async function runScreening(opts = {}) {
 
   const t0 = performance.now();
   try {
-    const res = await fetch("/api/screen", { method: "POST", body: form });
+    const res = await fetch("/api/screen", { method: "POST", body: form, signal: controller.signal });
+    if (seq !== state.screenSeq) return;
     if (!res.ok) {
       const err = await res.json();
       alert(err.detail || "分析失败");
       return;
     }
     const data = await res.json();
+    if (seq !== state.screenSeq) return;
     if (data.inference_ms == null) {
       data.inference_ms = Math.round(performance.now() - t0);
     }
     const entryId = `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
     pushHistory({
       id: entryId,
-      title: state.currentLabel || state.selectedSampleId || "上传影像",
-      sampleId: state.selectedSampleId,
-      file: state.selectedFile,
+      title: reqTitle,
+      sampleId: reqSampleId,
+      file: reqFile,
       data,
     });
     renderResult(data);
   } catch (err) {
+    if (err && err.name === "AbortError") return;
     alert(`请求失败: ${err}`);
   } finally {
-    els.runBtn.disabled = false;
-    els.runBtn.textContent = "执行不确定性筛查与热力图分析";
-    els.triggerVlmBtn.disabled = false;
-    els.triggerVlmBtn.textContent = "生成本地 VLM 辅助说明";
+    if (seq === state.screenSeq) {
+      if (state.activeScreenController === controller) {
+        state.activeScreenController = null;
+      }
+      els.runBtn.disabled = !state.selectedFile && !state.selectedSampleId;
+      els.runBtn.textContent = "执行不确定性筛查与热力图分析";
+      els.triggerVlmBtn.disabled = false;
+      els.triggerVlmBtn.textContent = "生成本地 VLM 辅助说明";
+    }
   }
 }
 
@@ -510,10 +551,12 @@ function renderHistoryStrip() {
     const archTag = ARCH_SHORT[h.data.arch] || h.data.arch || "";
     chip.className = `history-chip ${h.id === state.activeHistoryId ? "active" : ""}`;
     chip.title = `${h.data.run_name || ""} · ${h.title || ""}`;
+    const shortPredLabel = escapeHtml(h.data.predicted_label_zh.split("(")[0].trim());
+    const safeArchTag = escapeHtml(archTag);
     chip.innerHTML = `
       <img src="data:image/png;base64,${h.data.input_preview_b64}" alt="" />
       <span class="history-dot ${statusCls}"></span>
-      <span>${h.data.predicted_label_zh.split("(")[0].trim()} · ${archTag ? `${archTag} · ` : ""}U=${h.data.combined_uncertainty.toFixed(2)}</span>
+      <span>${shortPredLabel} · ${safeArchTag ? `${safeArchTag} · ` : ""}U=${h.data.combined_uncertainty.toFixed(2)}</span>
     `;
     chip.addEventListener("click", () => {
       state.activeHistoryId = h.id;
@@ -579,7 +622,12 @@ function renderResult(data, opts = {}) {
 
   const tauPct = Math.max(0, Math.min(100, data.uncertainty_threshold * 100));
   const uPct = Math.max(1, Math.min(99, data.combined_uncertainty * 100));
-  els.gateGaugeSummary.textContent = `U = ${data.combined_uncertainty.toFixed(3)} ${data.abstained ? "≥" : "<"} τ = ${data.uncertainty_threshold.toFixed(3)} (${data.abstained ? "触发拒识" : "自动通过"})`;
+  const gateText = data.abstained
+    ? "触发拒识"
+    : data.decision_status === "HIGH_RISK_ALERT"
+    ? "高危预警"
+    : "自动通过";
+  els.gateGaugeSummary.textContent = `U = ${data.combined_uncertainty.toFixed(3)} ${data.abstained ? "≥" : "<"} τ = ${data.uncertainty_threshold.toFixed(3)} (${gateText})`;
   els.gateAcceptZone.style.width = `${tauPct}%`;
   els.gateTauMarker.style.left = `${tauPct}%`;
   els.gateTauLabel.textContent = `τ=${data.uncertainty_threshold.toFixed(3)}`;
@@ -609,7 +657,7 @@ function renderResult(data, opts = {}) {
     const riskBadge = p.is_high_risk ? '<span class="risk-tag">[高危]</span>' : "";
     item.innerHTML = `
       <div class="prob-label">
-        <span>${p.label_zh}${riskBadge}</span>
+        <span>${escapeHtml(p.label_zh)}${riskBadge}</span>
         <strong class="mono-val">${pct}%</strong>
       </div>
       <div class="prob-track">
@@ -677,9 +725,9 @@ async function loadBenchmarks() {
     .map(
       (k) => `
       <div class="bench-kpi-card">
-        <span>${k.label}</span>
-        <strong class="mono-val">${k.val}</strong>
-        <small>${k.sub}</small>
+        <span>${escapeHtml(k.label)}</span>
+        <strong class="mono-val">${escapeHtml(k.val)}</strong>
+        <small>${escapeHtml(k.sub)}</small>
       </div>`
     )
     .join("");
@@ -702,8 +750,8 @@ async function loadBenchmarks() {
     const modelLabel = `${ARCH_LABEL[r.arch] || r.arch} / ${LOSS_LABEL[r.loss] || r.loss}`;
     const dsLabel = r.dataset === "dermamnist" ? "DermaMNIST" : r.dataset === "pneumoniamnist" ? "PneumoniaMNIST" : r.dataset;
     tr.innerHTML = `
-      <td title="${r.run_name}"><strong>${modelLabel}</strong></td>
-      <td>${dsLabel}</td>
+      <td title="${escapeHtml(r.run_name)}"><strong>${escapeHtml(modelLabel)}</strong></td>
+      <td>${escapeHtml(dsLabel)}</td>
       <td class="mono-val">${(r.calibrated.accuracy * 100).toFixed(2)}%</td>
       <td class="mono-val">${(r.calibrated.balanced_accuracy * 100).toFixed(2)}%</td>
       <td class="mono-val"><strong>${(r.calibrated.macro_f1 * 100).toFixed(2)}%</strong></td>
@@ -721,11 +769,11 @@ async function loadBenchmarks() {
   vlms.forEach((v) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${v.dataset}</td>
-      <td class="mono-val">${v.subset_size}</td>
-      <td>${v.domain_model.arch}</td>
+      <td>${escapeHtml(v.dataset)}</td>
+      <td class="mono-val">${Number(v.subset_size)}</td>
+      <td>${escapeHtml(v.domain_model.arch)}</td>
       <td class="mono-val"><strong>${(v.domain_model.accuracy * 100).toFixed(2)}% / ${(v.domain_model.macro_f1 * 100).toFixed(2)}%</strong></td>
-      <td>${v.vlm_model.model_name}</td>
+      <td>${escapeHtml(v.vlm_model.model_name)}</td>
       <td class="mono-val">${(v.vlm_model.accuracy * 100).toFixed(2)}% / ${(v.vlm_model.macro_f1_valid * 100).toFixed(2)}%</td>
       <td class="mono-val">${v.domain_model.mean_latency_seconds.toFixed(3)}s vs ${v.vlm_model.mean_latency_seconds.toFixed(3)}s</td>
     `;
@@ -741,9 +789,11 @@ async function loadBenchmarks() {
       figures.forEach((f) => {
         const card = document.createElement("div");
         card.className = "fig-card";
+        const safeUrl = escapeHtml(f.url);
+        const safeTitle = escapeHtml(f.title_zh);
         card.innerHTML = `
-          <img src="${f.url}" alt="${f.title_zh}" loading="lazy" />
-          <div class="fig-caption">${f.title_zh}</div>
+          <img src="${safeUrl}" alt="${safeTitle}" loading="lazy" />
+          <div class="fig-caption">${safeTitle}</div>
         `;
         card.addEventListener("click", () => openLightbox(f.url, f.title_zh));
         els.figuresGallery.appendChild(card);

@@ -307,3 +307,68 @@ def test_screen_rejects_cross_modality_sample_and_invalid_threshold(tmp_path: Pa
             },
         )
         assert bad_resp.status_code == 400
+
+
+def test_list_models_infers_metadata_without_metrics_json(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    model = build_model("resnet50", num_classes=2, pretrained=False, dropout_p=0.25)
+    run_name = "pneumoniamnist_resnet50_weighted_ce_s99"
+    torch.save(
+        {
+            "run_name": run_name,
+            "dataset": "pneumoniamnist",
+            "arch": "resnet50",
+            "loss": "weighted_ce",
+            "num_classes": 2,
+            "dropout_p": 0.25,
+            "temperature": 1.1,
+            "recommended_threshold": 0.2,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_dir / f"{run_name}.pt",
+    )
+
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    monkeypatch.setattr(server, "METRICS_DIR", tmp_path / "missing_metrics")
+    server._ENGINE_CACHE.clear()
+
+    client = TestClient(server.app)
+    models = client.get("/api/models").json()["models"]
+    assert len(models) == 1
+    assert models[0]["dataset"] == "pneumoniamnist"
+    assert models[0]["arch"] == "resnet50"
+    assert models[0]["loss"] == "weighted_ce"
+
+
+def test_decompression_bomb_error_returns_413(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    model = build_model("densenet121", num_classes=2, pretrained=False, dropout_p=0.25)
+    torch.save(
+        {
+            "run_name": "pneumoniamnist_densenet121_weighted_ce_s42",
+            "dataset": "pneumoniamnist",
+            "arch": "densenet121",
+            "loss": "weighted_ce",
+            "num_classes": 2,
+            "dropout_p": 0.25,
+            "temperature": 1.1,
+            "recommended_threshold": 0.2,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_dir / "pneumoniamnist_densenet121_weighted_ce_s42.pt",
+    )
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    server._ENGINE_CACHE.clear()
+
+    def _raise_bomb(*args, **kwargs):
+        raise Image.DecompressionBombError("Image size exceeds limit")
+
+    monkeypatch.setattr(server.Image, "open", _raise_bomb)
+    client = TestClient(server.app)
+    resp = client.post(
+        "/api/screen",
+        files={"file": ("bomb.png", b"\x89PNG\r\n\x1a\n" + b"0" * 32, "image/png")},
+    )
+    assert resp.status_code == 413
