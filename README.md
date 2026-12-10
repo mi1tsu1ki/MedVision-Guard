@@ -38,6 +38,7 @@ medvision-guard/
 ├── scripts/
 │   ├── download_weights.py      # 从 GitHub Release 一键下载预训练权重 (免重训)
 │   ├── run_experiments.py       # 一键运行全套对比与消融实验
+│   ├── reevaluate_calibration_and_selective.py  # 基于验证集门限与 1% 格点重算拒识指标
 │   ├── benchmark_vlm.py         # 本地 Ollama Qwen2.5-VL-7B 分层对比评测
 │   ├── export_samples.py        # 导出真实测试集演示样本
 │   └── generate_figures.py      # 基于真实实验 JSON 生成高精度图表
@@ -56,6 +57,7 @@ medvision-guard/
 │   └── cli.py                   # 命令行入口
 ├── tests/                       # 单元测试与 API 集成测试
 ├── requirements.txt
+├── requirements-lock.txt        # 实测完整锁定依赖版本 (可复现冻结清单)
 ├── pyproject.toml
 ├── start_web.bat                # Windows 一键启动 Web 工作台
 └── start_web.sh                 # macOS (Apple Silicon / Intel) & Linux 启动脚本
@@ -73,6 +75,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt
+# 或使用完全锁定版本确保与实验环境一致：pip install -r requirements-lock.txt
 pip install -e .
 ```
 
@@ -87,7 +90,7 @@ pip install -e .
 
 ### 2. 获取模型权重（二选一：免重训直接下载 或 本地训练）
 
-**方式 A（推荐）：从 GitHub Release (`v0.1.0`) 一键拉取预训练权重**（含 GPU 主力 `ConvNeXt-Tiny` 与 CPU 轻量 `DenseNet121`，自动校验 SHA256）：
+**方式 A（推荐）：从 GitHub Release (`v0.1.0`) 一键拉取 3 个推荐运行时权重**（双模态 GPU 主力 `ConvNeXt-Tiny` 与轻量 `DenseNet121`，自动校验 SHA256；其余 4 组消融基线权重可通过方式 B 重训复现，实验看板会完整加载全部 7 组已保存实测 JSON）：
 
 ```powershell
 python scripts/download_weights.py
@@ -141,13 +144,13 @@ pytest -v
 
 | 数据集 | 架构 / 损失函数 | Accuracy | Balanced Acc | Macro-F1 | ROC-AUC | ECE (校准前 → 后) | 15% 拒识后准确率 | 误诊拦截率 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| DermaMNIST | ResNet50 / CE | 90.67% | 83.06% | 84.14% | 0.9884 | 0.0541 → 0.0137 | 95.94% | 62.57% |
-| DermaMNIST | ResNet50 / Weighted-CE | 90.37% | 84.10% | 85.33% | 0.9879 | 0.0427 → 0.0163 | 95.82% | 62.69% |
-| DermaMNIST | ResNet50 / Focal | 89.18% | 82.66% | 82.93% | 0.9832 | 0.0391 → 0.0202 | 94.49% | 56.22% |
-| DermaMNIST | DenseNet121 / Weighted-CE | 90.07% | 82.49% | 83.55% | 0.9876 | 0.0296 → 0.0168 | 95.24% | 58.79% |
-| **DermaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **91.57%** | **87.41%** | **87.34%** | **0.9897** | 0.0368 → **0.0142** | **96.64%** | **65.68%** |
-| PneumoniaMNIST | ResNet50 / Weighted-CE | 94.23% | 92.39% | 93.64% | 0.9891 | 0.0437 → 0.0370 | 97.90% | 69.44% |
-| **PneumoniaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **95.67%** | **94.32%** | **95.28%** | **0.9955** | 0.0345 → **0.0298** | **98.66%** | **74.07%** |
+| DermaMNIST | ResNet50 / CE | 90.72% | 83.25% | 84.24% | 0.9885 | 0.0541 → 0.0136 | 96.24% | 65.59% |
+| DermaMNIST | ResNet50 / Weighted-CE | 90.27% | 84.56% | 85.51% | 0.9880 | 0.0427 → 0.0165 | 96.01% | 65.13% |
+| DermaMNIST | ResNet50 / Focal | 89.33% | 83.56% | 83.55% | 0.9834 | 0.0391 → 0.0231 | 94.72% | 57.94% |
+| DermaMNIST | DenseNet121 / Weighted-CE | 89.58% | 82.06% | 83.01% | 0.9875 | 0.0296 → 0.0128 | 95.60% | 64.11% |
+| **DermaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **91.47%** | **87.21%** | **87.19%** | **0.9896** | 0.0368 → **0.0127** | **96.77%** | **67.84%** |
+| PneumoniaMNIST | ResNet50 / Weighted-CE | 94.23% | 92.39% | 93.64% | 0.9890 | 0.0437 → 0.0416 | 97.92% | 69.44% |
+| **PneumoniaMNIST** | **ConvNeXt-Tiny / Weighted-CE** | **95.67%** | **94.32%** | **95.28%** | **0.9951** | 0.0345 → **0.0317** | **98.68%** | **74.07%** |
 
 ### 同测试子集配对对比：专有微调模型 vs 本地通用多模态大模型 (`Qwen2.5-VL-7B`)
 

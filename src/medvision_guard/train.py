@@ -28,6 +28,7 @@ from .uncertainty import (
     compute_calibration_metrics,
     compute_classification_metrics,
     compute_selective_metrics,
+    compute_threshold_operating_point,
     compute_uncertainty_scores,
     fit_temperature,
     softmax_numpy,
@@ -158,11 +159,27 @@ def train_and_evaluate(
     train_elapsed = time.perf_counter() - train_start
     model.load_state_dict(best_state)
 
-    # 1. Fit post-hoc temperature scaling on validation logits
+    # 1. Fit post-hoc temperature scaling and calibrate abstention threshold strictly on validation split
     val_logits, val_labels = collect_logits(model, val_loader, device)
     temperature, val_cal_before, val_cal_after = fit_temperature(val_logits, val_labels)
+    val_probs_temp = softmax_numpy(val_logits, temperature=temperature)
+    val_mc_probs = collect_mc_probabilities(
+        model,
+        val_loader,
+        device=device,
+        temperature=temperature,
+        n_passes=mc_passes,
+    )
+    val_uncertainty_bundle = compute_uncertainty_scores(val_probs_temp, mc_probs=val_mc_probs)
+    val_probs_cal = val_uncertainty_bundle["mean_probs"]
+    val_selective = compute_selective_metrics(
+        probs=val_probs_cal,
+        labels=val_labels,
+        uncertainty=val_uncertainty_bundle["combined_uncertainty"],
+    )
+    val_threshold_15pct = float(val_selective["recommended_threshold_15pct"])
 
-    # 2. Evaluate on test split: deterministic raw vs temperature-calibrated + MC Dropout
+    # 2. Evaluate on test split: raw vs temperature-only (no-MC ablation) vs temperature + MC Dropout
     test_logits, test_labels = collect_logits(model, test_loader, device)
     test_probs_raw = softmax_numpy(test_logits, temperature=1.0)
     test_probs_temp = softmax_numpy(test_logits, temperature=temperature)
@@ -179,12 +196,30 @@ def train_and_evaluate(
     test_metrics_raw = compute_classification_metrics(test_probs_raw, test_labels)
     test_metrics_cal = compute_classification_metrics(test_probs_cal, test_labels)
     test_cal_before = compute_calibration_metrics(test_probs_raw, test_labels)
+    test_cal_temp_only = compute_calibration_metrics(test_probs_temp, test_labels)
     test_cal_after = compute_calibration_metrics(test_probs_cal, test_labels)
+
+    temp_only_unc = compute_uncertainty_scores(test_probs_temp, mc_probs=None)
+    selective_temp_only = compute_selective_metrics(
+        probs=test_probs_temp,
+        labels=test_labels,
+        uncertainty=temp_only_unc["combined_uncertainty"],
+    )
+
     selective = compute_selective_metrics(
         probs=test_probs_cal,
         labels=test_labels,
         uncertainty=uncertainty_bundle["combined_uncertainty"],
     )
+    val_threshold_on_test = compute_threshold_operating_point(
+        probs=test_probs_cal,
+        labels=test_labels,
+        uncertainty=uncertainty_bundle["combined_uncertainty"],
+        threshold=val_threshold_15pct,
+    )
+    selective["test_oracle_threshold_15pct"] = float(selective["recommended_threshold_15pct"])
+    selective["recommended_threshold_15pct"] = val_threshold_15pct
+    selective["val_threshold_on_test"] = val_threshold_on_test
 
     preds_cal = np.argmax(test_probs_cal, axis=1)
     cm = confusion_matrix(test_labels, preds_cal, labels=list(range(spec.num_classes))).tolist()
@@ -207,7 +242,7 @@ def train_and_evaluate(
             "num_classes": spec.num_classes,
             "dropout_p": dropout_p,
             "temperature": temperature,
-            "recommended_threshold": selective["recommended_threshold_15pct"],
+            "recommended_threshold": val_threshold_15pct,
             "state_dict": best_state,
         },
         ckpt_path,
@@ -247,8 +282,10 @@ def train_and_evaluate(
         "test_metrics_raw": test_metrics_raw,
         "test_metrics_calibrated": test_metrics_cal,
         "test_calibration_before": test_cal_before,
+        "test_calibration_temp_only": test_cal_temp_only,
         "test_calibration_after": test_cal_after,
         "selective_prediction": selective,
+        "selective_prediction_temp_only": selective_temp_only,
         "confusion_matrix": cm,
         "per_class_report": per_class,
         "checkpoint_path": str(ckpt_path.relative_to(CHECKPOINTS_DIR.parents[1])),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import io
 import json
 from pathlib import Path
@@ -50,7 +51,9 @@ async def disable_static_cache(request, call_next):
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-_ENGINE_CACHE: dict[str, ScreeningEngine] = {}
+MAX_CACHED_ENGINES = 2
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+_ENGINE_CACHE: OrderedDict[str, ScreeningEngine] = OrderedDict()
 _CACHE_LOCK = threading.Lock()
 
 
@@ -73,10 +76,22 @@ def _get_engine(run_name: str | None = None) -> ScreeningEngine:
         selected = select_recommended_checkpoint(checkpoints, hardware) or checkpoints[0]
 
     key = selected["run_name"]
+    evicted: list[ScreeningEngine] = []
     with _CACHE_LOCK:
-        if key not in _ENGINE_CACHE:
-            _ENGINE_CACHE[key] = ScreeningEngine(Path(selected["path"]))
-        return _ENGINE_CACHE[key]
+        if key in _ENGINE_CACHE:
+            _ENGINE_CACHE.move_to_end(key)
+            return _ENGINE_CACHE[key]
+        engine = ScreeningEngine(Path(selected["path"]))
+        _ENGINE_CACHE[key] = engine
+        while len(_ENGINE_CACHE) > max(1, MAX_CACHED_ENGINES):
+            _, old_engine = _ENGINE_CACHE.popitem(last=False)
+            evicted.append(old_engine)
+
+    if evicted:
+        evicted.clear()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    return engine
 
 
 @app.get("/")
@@ -268,7 +283,17 @@ async def screen_scan(
     ground_truth: dict[str, Any] | None = None
 
     if file is not None:
-        raw_bytes = await file.read()
+        chunks: list[bytes] = []
+        total_bytes = 0
+        while True:
+            chunk = await file.read(1024 * 1024)
+            if not chunk:
+                break
+            total_bytes += len(chunk)
+            if total_bytes > MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=413, detail="上传图像超过 10 MB 大小限制。")
+            chunks.append(chunk)
+        raw_bytes = b"".join(chunks)
         if not raw_bytes:
             raise HTTPException(status_code=400, detail="上传的图像为空。")
         try:

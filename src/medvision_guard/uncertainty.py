@@ -182,6 +182,45 @@ def compute_classification_metrics(
     }
 
 
+def compute_threshold_operating_point(
+    probs: np.ndarray,
+    labels: np.ndarray,
+    uncertainty: np.ndarray,
+    threshold: float,
+) -> dict[str, float | int]:
+    """Evaluate a fixed abstention threshold out-of-sample on a dataset split."""
+    preds = np.argmax(probs, axis=1)
+    errors = (preds != labels).astype(np.float64)
+    n = len(labels)
+    abstained = uncertainty >= float(threshold)
+    n_rejected = int(np.sum(abstained))
+    n_accepted = int(n - n_rejected)
+    rejection_rate = float(n_rejected / n) if n > 0 else 0.0
+    coverage = float(n_accepted / n) if n > 0 else 0.0
+    error_recall = float(np.sum(errors[abstained]) / max(np.sum(errors), 1.0))
+
+    if n_accepted > 0:
+        acc_accepted = float(np.mean(preds[~abstained] == labels[~abstained]))
+        f1_accepted = float(f1_score(labels[~abstained], preds[~abstained], average="macro", zero_division=0))
+        risk = 1.0 - acc_accepted
+    else:
+        acc_accepted = 0.0
+        f1_accepted = 0.0
+        risk = 1.0
+
+    return {
+        "threshold": float(threshold),
+        "rejection_rate": rejection_rate,
+        "coverage": coverage,
+        "accepted_accuracy": acc_accepted,
+        "accepted_macro_f1": f1_accepted,
+        "risk": risk,
+        "error_capture_rate": error_recall,
+        "n_rejected": n_rejected,
+        "n_accepted": n_accepted,
+    }
+
+
 def compute_selective_metrics(
     probs: np.ndarray,
     labels: np.ndarray,
@@ -190,7 +229,7 @@ def compute_selective_metrics(
 ) -> dict[str, object]:
     """Evaluate Accuracy-Rejection Curve, AURC, and operating thresholds."""
     if rejection_rates is None:
-        rejection_rates = [round(r, 2) for r in np.linspace(0.0, 0.50, 26)]
+        rejection_rates = [round(r, 2) for r in np.linspace(0.0, 0.50, 51)]
 
     preds = np.argmax(probs, axis=1)
     errors = (preds != labels).astype(np.float64)

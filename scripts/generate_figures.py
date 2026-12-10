@@ -21,6 +21,7 @@ from medvision_guard.data import load_medmnist_splits
 from medvision_guard.explain import GradCAM, render_gradcam_overlay
 from medvision_guard.paths import CHECKPOINTS_DIR, FIGURES_DIR, METRICS_DIR, PROJECT_ROOT, configure_local_caches
 from medvision_guard.pipeline import ScreeningEngine
+from medvision_guard.train import set_seed
 
 # Configure clean Chinese + English rendering across Windows, macOS, and Linux
 plt.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "PingFang SC", "Heiti SC", "STHeiti", "Arial", "DejaVu Sans"]
@@ -226,6 +227,7 @@ def plot_confusion_matrices() -> Path | None:
 
 
 def plot_gradcam_cases() -> Path | None:
+    set_seed(42)
     ckpt = CHECKPOINTS_DIR / "dermamnist_convnext_tiny_weighted_ce_s42.pt"
     if not ckpt.exists():
         ckpt = CHECKPOINTS_DIR / "dermamnist_resnet50_weighted_ce_s42.pt"

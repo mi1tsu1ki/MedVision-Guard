@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+import json
 from pathlib import Path
 import threading
 import time
@@ -18,7 +19,7 @@ from .data import build_eval_transform
 from .explain import GradCAM, pil_to_base64_png, render_gradcam_overlay
 from .hardware import select_torch_device
 from .models import build_model, set_mc_dropout_mode
-from .paths import CHECKPOINTS_DIR, configure_local_caches
+from .paths import CHECKPOINTS_DIR, METRICS_DIR, configure_local_caches
 from .uncertainty import compute_uncertainty_scores
 from .vlm import DEFAULT_OLLAMA_URL, DEFAULT_VLM_MODEL, generate_clinical_explanation
 
@@ -41,7 +42,17 @@ class ScreeningEngine:
         self.arch: str = payload["arch"]
         self.loss_name: str = payload.get("loss", "weighted_ce")
         self.temperature: float = float(payload.get("temperature", 1.0))
-        self.default_threshold: float = float(payload.get("recommended_threshold", 0.35))
+        default_threshold = float(payload.get("recommended_threshold", 0.35))
+        metrics_file = METRICS_DIR / f"{self.run_name}.json"
+        if metrics_file.exists():
+            try:
+                metrics_data = json.loads(metrics_file.read_text(encoding="utf-8"))
+                rec_thr = metrics_data.get("selective_prediction", {}).get("recommended_threshold_15pct")
+                if rec_thr is not None:
+                    default_threshold = float(rec_thr)
+            except (OSError, ValueError, TypeError):
+                pass
+        self.default_threshold: float = default_threshold
         self.dropout_p: float = float(payload.get("dropout_p", 0.25))
 
         self.spec: DatasetSpec = get_dataset_spec(self.dataset_name)

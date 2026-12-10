@@ -148,3 +148,67 @@ def test_screen_vlm_graceful_degradation_single_probe(tmp_path: Path, monkeypatc
     assert probe_calls == 1
     assert body["vlm_report"]["ok"] is False
     assert body["vlm_report"]["model"] == "qwen2.5vl:3b"
+
+
+def test_upload_size_limit_returns_413(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    model = build_model("resnet50", num_classes=2, pretrained=False, dropout_p=0.25)
+    torch.save(
+        {
+            "run_name": "pneumoniamnist_resnet50_weighted_ce_s42",
+            "dataset": "pneumoniamnist",
+            "arch": "resnet50",
+            "loss": "weighted_ce",
+            "num_classes": 2,
+            "dropout_p": 0.25,
+            "temperature": 1.2,
+            "recommended_threshold": 0.3,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_dir / "pneumoniamnist_resnet50_weighted_ce_s42.pt",
+    )
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    monkeypatch.setattr(server, "MAX_UPLOAD_BYTES", 128)
+    server._ENGINE_CACHE.clear()
+
+    client = TestClient(server.app)
+    resp = client.post(
+        "/api/screen",
+        files={"file": ("oversized.png", b"\x89PNG\r\n\x1a\n" + b"0" * 256, "image/png")},
+    )
+    assert resp.status_code == 413
+
+
+def test_engine_cache_lru_eviction(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    for arch in ("resnet50", "densenet121"):
+        model = build_model(arch, num_classes=2, pretrained=False, dropout_p=0.25)
+        run_name = f"pneumoniamnist_{arch}_weighted_ce_s42"
+        torch.save(
+            {
+                "run_name": run_name,
+                "dataset": "pneumoniamnist",
+                "arch": arch,
+                "loss": "weighted_ce",
+                "num_classes": 2,
+                "dropout_p": 0.25,
+                "temperature": 1.1,
+                "recommended_threshold": 0.3,
+                "state_dict": model.state_dict(),
+            },
+            ckpt_dir / f"{run_name}.pt",
+        )
+
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    monkeypatch.setattr(server, "MAX_CACHED_ENGINES", 1)
+    server._ENGINE_CACHE.clear()
+
+    eng1 = server._get_engine("pneumoniamnist_resnet50_weighted_ce_s42")
+    assert eng1.arch == "resnet50"
+    assert list(server._ENGINE_CACHE.keys()) == ["pneumoniamnist_resnet50_weighted_ce_s42"]
+
+    eng2 = server._get_engine("pneumoniamnist_densenet121_weighted_ce_s42")
+    assert eng2.arch == "densenet121"
+    assert list(server._ENGINE_CACHE.keys()) == ["pneumoniamnist_densenet121_weighted_ce_s42"]
