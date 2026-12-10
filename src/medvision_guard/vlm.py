@@ -183,6 +183,20 @@ def generate_clinical_explanation(
         }
 
 
+def _match_class_name(text: str, class_names_en: tuple[str, ...]) -> int | None:
+    """Match an English class label using exact lookup or unambiguous word-boundary matching."""
+    cleaned = text.lower().strip()
+    for i, name in enumerate(class_names_en):
+        if cleaned == name.lower():
+            return i
+    matches = [
+        i
+        for i, name in enumerate(class_names_en)
+        if re.search(rf"(?<![a-z0-9]){re.escape(name.lower())}(?![a-z0-9])", cleaned)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def parse_vlm_class_index(raw_text: str, class_names_en: tuple[str, ...]) -> int | None:
     """Extract predicted integer class index from a VLM JSON or free-form response."""
     num_classes = len(class_names_en)
@@ -195,10 +209,9 @@ def parse_vlm_class_index(raw_text: str, class_names_en: tuple[str, ...]) -> int
                 if 0 <= idx < num_classes:
                     return idx
             if "label" in obj:
-                lbl = str(obj["label"]).lower().strip()
-                for i, name in enumerate(class_names_en):
-                    if name.lower() == lbl or name.lower() in lbl:
-                        return i
+                matched = _match_class_name(str(obj["label"]), class_names_en)
+                if matched is not None:
+                    return matched
         except Exception:
             pass
 
@@ -208,11 +221,7 @@ def parse_vlm_class_index(raw_text: str, class_names_en: tuple[str, ...]) -> int
         if 0 <= idx < num_classes:
             return idx
 
-    lowered = raw_text.lower()
-    for i, name in enumerate(class_names_en):
-        if name.lower() in lowered:
-            return i
-    return None
+    return _match_class_name(raw_text, class_names_en)
 
 
 def classify_image_zero_shot(

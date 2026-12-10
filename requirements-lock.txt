@@ -1,4 +1,6 @@
 # Cross-platform pinned dependencies (LF endings).
+# Requires Python 3.12+ (tested on Python 3.12.10; numpy==2.5.4 and scipy==1.18.1 require >=3.12).
+# Users on Python 3.10 or 3.11 should install via `pip install -r requirements.txt` instead.
 # Install PyTorch & TorchVision for your OS/accelerator first:
 #   Windows CUDA 12.4 (reference env): pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 --index-url https://download.pytorch.org/whl/cu124
 #   macOS (Apple Silicon MPS / Intel) or CPU: pip install torch>=2.4.0 torchvision>=0.19.0

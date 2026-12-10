@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import OrderedDict
 import io
 import json
+import math
 from pathlib import Path
 import threading
 from typing import Any
@@ -177,6 +178,15 @@ def list_samples(dataset: str | None = None) -> dict[str, Any]:
     return {"samples": records}
 
 
+def _resolve_sample_image_path(filename: str) -> Path:
+    """Resolve a curated sample filename safely inside SAMPLES_DIR."""
+    base = SAMPLES_DIR.resolve()
+    target = (base / filename).resolve()
+    if target.parent != base or not target.exists():
+        raise HTTPException(status_code=404, detail="Sample image file missing.")
+    return target
+
+
 @app.get("/api/sample-image/{sample_id}")
 def get_sample_image(sample_id: str) -> FileResponse:
     manifest = SAMPLES_DIR / "manifest.json"
@@ -186,9 +196,7 @@ def get_sample_image(sample_id: str) -> FileResponse:
     match = next((r for r in records if r.get("id") == sample_id), None)
     if match is None:
         raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
-    img_path = SAMPLES_DIR / match["filename"]
-    if not img_path.exists():
-        raise HTTPException(status_code=404, detail="Sample image file missing.")
+    img_path = _resolve_sample_image_path(str(match["filename"]))
     return FileResponse(img_path)
 
 
@@ -280,6 +288,11 @@ async def screen_scan(
     mc_passes: int = Form(default=8),
     with_vlm: bool = Form(default=False),
 ) -> dict[str, Any]:
+    if uncertainty_threshold is not None and (
+        not math.isfinite(uncertainty_threshold) or not (0.0 <= uncertainty_threshold <= 1.0)
+    ):
+        raise HTTPException(status_code=400, detail="拒识不确定性阈值 τ 必须位于 [0.0, 1.0] 范围内。")
+
     engine = _get_engine(run_name)
     ground_truth: dict[str, Any] | None = None
 
@@ -318,10 +331,15 @@ async def screen_scan(
         match = next((r for r in records if r.get("id") == sample_id), None)
         if match is None:
             raise HTTPException(status_code=404, detail=f"未找到示例样本: {sample_id}")
-        img_path = SAMPLES_DIR / match["filename"]
-        if not img_path.exists():
-            raise HTTPException(status_code=404, detail="示例图像文件缺失。")
-        image = Image.open(img_path).convert("RGB")
+        sample_dataset = str(match.get("dataset", "")).lower()
+        if sample_dataset and sample_dataset != engine.dataset_name:
+            raise HTTPException(
+                status_code=400,
+                detail=f"内置样本 {sample_id} 属于 {sample_dataset}，与当前所选模型 ({engine.dataset_name}) 不匹配。",
+            )
+        img_path = _resolve_sample_image_path(str(match["filename"]))
+        with Image.open(img_path) as opened:
+            image = opened.convert("RGB")
         spec = get_dataset_spec(match["dataset"])
         gt_idx = int(match["true_label"])
         ground_truth = {

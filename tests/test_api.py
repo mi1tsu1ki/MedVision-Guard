@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -244,3 +245,65 @@ def test_oversized_pixel_dimensions_returns_413(tmp_path: Path, monkeypatch) -> 
         files={"file": ("huge_dims.png", buf.getvalue(), "image/png")},
     )
     assert resp.status_code == 413
+
+
+def test_screen_rejects_cross_modality_sample_and_invalid_threshold(tmp_path: Path, monkeypatch) -> None:
+    ckpt_dir = tmp_path / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    model = build_model("densenet121", num_classes=2, pretrained=False, dropout_p=0.25)
+    torch.save(
+        {
+            "run_name": "pneumoniamnist_densenet121_weighted_ce_s42",
+            "dataset": "pneumoniamnist",
+            "arch": "densenet121",
+            "loss": "weighted_ce",
+            "num_classes": 2,
+            "dropout_p": 0.25,
+            "temperature": 1.1,
+            "recommended_threshold": 0.2,
+            "state_dict": model.state_dict(),
+        },
+        ckpt_dir / "pneumoniamnist_densenet121_weighted_ce_s42.pt",
+    )
+
+    samples_dir = tmp_path / "samples"
+    samples_dir.mkdir(parents=True)
+    Image.new("RGB", (64, 64), color=(180, 120, 120)).save(samples_dir / "derma_sample.png")
+    (samples_dir / "manifest.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "dermamnist_c4_1",
+                    "dataset": "dermamnist",
+                    "filename": "derma_sample.png",
+                    "true_label": 4,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(server, "CHECKPOINTS_DIR", ckpt_dir)
+    monkeypatch.setattr(server, "SAMPLES_DIR", samples_dir)
+    server._ENGINE_CACHE.clear()
+
+    client = TestClient(server.app)
+    mismatch_resp = client.post(
+        "/api/screen",
+        data={
+            "sample_id": "dermamnist_c4_1",
+            "run_name": "pneumoniamnist_densenet121_weighted_ce_s42",
+        },
+    )
+    assert mismatch_resp.status_code == 400
+
+    for bad_tau in ("-0.1", "1.5", "nan"):
+        bad_resp = client.post(
+            "/api/screen",
+            data={
+                "sample_id": "dermamnist_c4_1",
+                "run_name": "pneumoniamnist_densenet121_weighted_ce_s42",
+                "uncertainty_threshold": bad_tau,
+            },
+        )
+        assert bad_resp.status_code == 400

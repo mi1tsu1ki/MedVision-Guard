@@ -1,11 +1,13 @@
 @echo off
+setlocal
 cd /d "%~dp0"
+set "PYTHONPATH=%~dp0src;%PYTHONPATH%"
 set "PY_EXE="
 if exist ".venv\Scripts\python.exe" (
     set "PY_EXE=.venv\Scripts\python.exe"
 ) else (
     where python >nul 2>nul
-    if %errorlevel%==0 set "PY_EXE=python"
+    if not errorlevel 1 set "PY_EXE=python"
 )
 
 if "%PY_EXE%"=="" (
@@ -15,7 +17,7 @@ if "%PY_EXE%"=="" (
 )
 
 "%PY_EXE%" -c "import medvision_guard, fastapi, uvicorn" >nul 2>nul
-if not %errorlevel%==0 (
+if errorlevel 1 (
     echo [Error] Dependencies not installed in %PY_EXE%. Run: pip install -r requirements.txt ^&^& pip install -e .
     pause
     exit /b 1

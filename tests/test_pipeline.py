@@ -43,6 +43,14 @@ def test_vlm_response_parser() -> None:
     assert parse_vlm_class_index("Unclear output", spec.class_names_en) is None
 
 
+def test_vlm_parser_word_boundary_and_ambiguity() -> None:
+    pneu_spec = get_dataset_spec("pneumoniamnist")
+    assert parse_vlm_class_index("Abnormal opacity suggesting pneumonia", pneu_spec.class_names_en) == 1
+    assert parse_vlm_class_index('{"label": "Abnormal (Pneumonia)"}', pneu_spec.class_names_en) == 1
+    assert parse_vlm_class_index("No normal lung fields; consistent with pneumonia", pneu_spec.class_names_en) is None
+    assert parse_vlm_class_index('{"label": "Normal"}', pneu_spec.class_names_en) == 0
+
+
 def test_gradcam_works_inside_no_grad_context() -> None:
     x = torch.randn(1, 3, 224, 224)
     model = build_model("convnext_tiny", num_classes=7, pretrained=False, dropout_p=0.25)

@@ -46,11 +46,35 @@ def main() -> None:
     loaders_cache: dict[str, tuple[object, object]] = {}
     summary: list[dict[str, object]] = []
 
+    processed_count = 0
     for run_name in CANONICAL_RUNS:
         metrics_path = METRICS_DIR / f"{run_name}.json"
         ckpt_path = CHECKPOINTS_DIR / f"{run_name}.pt"
         if not metrics_path.exists() or not ckpt_path.exists():
-            raise FileNotFoundError(f"Missing checkpoint or metrics JSON for {run_name}")
+            print(f"[SKIP] Missing checkpoint or metrics JSON for {run_name}; preserving saved metrics.", flush=True)
+            if metrics_path.exists():
+                existing = json.loads(metrics_path.read_text(encoding="utf-8"))
+                sel = existing.get("selective_prediction", {})
+                cal = existing.get("test_metrics_calibrated", {})
+                summary.append(
+                    {
+                        "run_name": run_name,
+                        "dataset": existing["dataset"],
+                        "arch": existing["arch"],
+                        "loss": existing["loss"],
+                        "accuracy": cal["accuracy"],
+                        "balanced_accuracy": cal["balanced_accuracy"],
+                        "macro_f1": cal["macro_f1"],
+                        "roc_auc": cal["roc_auc"],
+                        "ece_before": existing["test_calibration_before"]["ece"],
+                        "ece_after": existing["test_calibration_after"]["ece"],
+                        "aurc": sel["aurc"],
+                        "acc_at_15pct_rej": sel["accuracy_at_15pct_rejection"],
+                        "train_time_seconds": existing["train_time_seconds"],
+                    }
+                )
+            continue
+        processed_count += 1
 
         data = json.loads(metrics_path.read_text(encoding="utf-8"))
         payload = torch.load(ckpt_path, map_location="cpu", weights_only=True)
@@ -196,9 +220,15 @@ def main() -> None:
             }
         )
 
+    if processed_count == 0:
+        raise FileNotFoundError(
+            f"No canonical checkpoint + metrics pairs found in {CHECKPOINTS_DIR}. "
+            "Run `python scripts/download_weights.py` or `python scripts/run_experiments.py` first."
+        )
+
     summary_path = METRICS_DIR / "summary.json"
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nUpdated {len(summary)} metrics files and {summary_path}")
+    print(f"\nRe-evaluated {processed_count} checkpoints and updated {summary_path}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,14 @@
 const HIGH_RISK_HINTS = ["光化性角化", "基底细胞癌", "黑色素瘤", "肺炎"];
+const ARCH_SHORT = {
+  resnet50: "ResNet50",
+  densenet121: "DenseNet121",
+  convnext_tiny: "ConvNeXt",
+};
+const LOSS_SHORT = {
+  ce: "CE",
+  weighted_ce: "WCE",
+  focal: "Focal",
+};
 
 const state = {
   models: [],
@@ -177,8 +187,9 @@ async function loadModels() {
   state.models.forEach((m) => {
     const opt = document.createElement("option");
     opt.value = m.run_name;
+    const lossText = m.loss ? ` / ${LOSS_SHORT[m.loss] || m.loss}` : "";
     const f1Text = m.macro_f1 != null ? ` | F1 ${(m.macro_f1 * 100).toFixed(1)}%` : "";
-    opt.textContent = `${m.dataset || ""} · ${m.arch || m.run_name}${f1Text}`;
+    opt.textContent = `${m.dataset || ""} · ${m.arch || m.run_name}${lossText}${f1Text}`;
     els.modelSelect.appendChild(opt);
   });
 
@@ -191,14 +202,8 @@ async function loadModels() {
   onModelChange();
 }
 
-function onModelChange() {
-  const selected = state.models.find((m) => m.run_name === els.modelSelect.value);
+function syncModelMetaAndTau(selected, { preserveSlider = false } = {}) {
   if (!selected) return;
-
-  const prevDataset = state.currentDataset;
-  const nextDataset = selected.dataset || null;
-  const datasetChanged = prevDataset !== null && prevDataset !== nextDataset;
-  state.currentDataset = nextDataset;
 
   if (selected.recommended_threshold != null) {
     const minTau = Number(els.thresholdSlider.min) || 0.005;
@@ -206,8 +211,10 @@ function onModelChange() {
     const clamped = Math.min(maxTau, Math.max(minTau, Number(selected.recommended_threshold)));
     const tau = clamped.toFixed(3);
     state.recommendedTau = Number(tau);
-    els.thresholdSlider.value = tau;
-    els.thresholdVal.textContent = tau;
+    if (!preserveSlider) {
+      els.thresholdSlider.value = tau;
+      els.thresholdVal.textContent = tau;
+    }
   }
 
   const acc = selected.accuracy != null ? `${(selected.accuracy * 100).toFixed(2)}%` : "-";
@@ -220,6 +227,18 @@ function onModelChange() {
     <div class="spec-chip"><span>校准 ECE</span><strong class="mono-val">${ece}</strong></div>
     <div class="spec-chip"><span>温度 T*</span><strong class="mono-val">${temp}</strong></div>
   `;
+}
+
+function onModelChange() {
+  const selected = state.models.find((m) => m.run_name === els.modelSelect.value);
+  if (!selected) return;
+
+  const prevDataset = state.currentDataset;
+  const nextDataset = selected.dataset || null;
+  const datasetChanged = prevDataset !== null && prevDataset !== nextDataset;
+  state.currentDataset = nextDataset;
+
+  syncModelMetaAndTau(selected);
 
   if (datasetChanged) {
     state.selectedSampleId = null;
@@ -233,7 +252,12 @@ function onModelChange() {
     els.fileInput.value = "";
     els.fileName.textContent = "已切换数据集，自动匹配代表性临床样本";
   }
-  loadSamples(nextDataset, datasetChanged || !state.autoBooted);
+
+  if (prevDataset === null || datasetChanged) {
+    loadSamples(nextDataset, true);
+  } else if (state.autoBooted && (state.selectedSampleId || state.selectedFile)) {
+    runScreening();
+  }
 }
 
 async function loadSamples(dataset, autoPick = false) {
@@ -463,7 +487,12 @@ async function runScreening(opts = {}) {
 }
 
 function pushHistory(entry) {
-  state.history = [entry, ...state.history.filter((h) => h.data.input_preview_b64 !== entry.data.input_preview_b64)].slice(0, 6);
+  state.history = [
+    entry,
+    ...state.history.filter(
+      (h) => !(h.data.run_name === entry.data.run_name && h.data.input_preview_b64 === entry.data.input_preview_b64)
+    ),
+  ].slice(0, 6);
   state.activeHistoryId = entry.id;
   renderHistoryStrip();
 }
@@ -478,22 +507,34 @@ function renderHistoryStrip() {
   state.history.forEach((h) => {
     const chip = document.createElement("div");
     const statusCls = h.data.decision_status === "CLINICIAN_REVIEW" ? "danger" : h.data.decision_status === "HIGH_RISK_ALERT" ? "warn" : "ok";
+    const archTag = ARCH_SHORT[h.data.arch] || h.data.arch || "";
     chip.className = `history-chip ${h.id === state.activeHistoryId ? "active" : ""}`;
+    chip.title = `${h.data.run_name || ""} · ${h.title || ""}`;
     chip.innerHTML = `
       <img src="data:image/png;base64,${h.data.input_preview_b64}" alt="" />
       <span class="history-dot ${statusCls}"></span>
-      <span>${h.data.predicted_label_zh.split("(")[0].trim()} · U=${h.data.combined_uncertainty.toFixed(2)}</span>
+      <span>${h.data.predicted_label_zh.split("(")[0].trim()} · ${archTag ? `${archTag} · ` : ""}U=${h.data.combined_uncertainty.toFixed(2)}</span>
     `;
     chip.addEventListener("click", () => {
       state.activeHistoryId = h.id;
       state.selectedSampleId = h.sampleId || null;
       state.selectedFile = h.file || null;
       state.currentLabel = h.title || "";
+      if (h.data.run_name) {
+        const matchedModel = state.models.find((m) => m.run_name === h.data.run_name);
+        if (matchedModel) {
+          els.modelSelect.value = h.data.run_name;
+          syncModelMetaAndTau(matchedModel, { preserveSlider: true });
+        }
+      }
       if (h.data.uncertainty_threshold != null) {
         const tauStr = Number(h.data.uncertainty_threshold).toFixed(3);
         els.thresholdSlider.value = tauStr;
         els.thresholdVal.textContent = tauStr;
       }
+      document.querySelectorAll(".sample-tile").forEach((t) => {
+        t.classList.toggle("selected", Boolean(h.sampleId && t.dataset.sampleId === h.sampleId));
+      });
       renderHistoryStrip();
       renderResult(h.data);
     });

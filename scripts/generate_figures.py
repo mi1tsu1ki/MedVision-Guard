@@ -271,8 +271,15 @@ def plot_gradcam_cases() -> Path | None:
     if len(cases) == 1:
         axes = np.expand_dims(axes, axis=1)
 
+    status_styles = {
+        "CLINICIAN_REVIEW": ("拒识复核", "#c0392b"),
+        "HIGH_RISK_ALERT": ("高危预警", "#d95f02"),
+        "AUTO_ACCEPTED": ("自动通过", "#1b7837"),
+    }
+
     for col, (true_lbl, res, orig, overlay) in enumerate(cases):
-        status_zh = "拒识复核" if res["abstained"] else "自动通过"
+        default_status = "CLINICIAN_REVIEW" if res["abstained"] else "AUTO_ACCEPTED"
+        status_zh, status_color = status_styles.get(res.get("decision_status", default_status), ("自动通过", "#1b7837"))
         pred_s = short_names[res["predicted_index"]]
         true_s = short_names[true_lbl]
         axes[0, col].imshow(orig)
@@ -280,7 +287,7 @@ def plot_gradcam_cases() -> Path | None:
         axes[0, col].axis("off")
 
         axes[1, col].imshow(overlay)
-        axes[1, col].set_title(f"Grad-CAM | {status_zh}\nU={res['combined_uncertainty']:.3f}", fontsize=9, color=("#c0392b" if res["abstained"] else "#1b7837"))
+        axes[1, col].set_title(f"Grad-CAM | {status_zh}\nU={res['combined_uncertainty']:.3f}", fontsize=9, color=status_color)
         axes[1, col].axis("off")
 
     fig.tight_layout()
