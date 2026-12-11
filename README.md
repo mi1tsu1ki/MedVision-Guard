@@ -92,7 +92,7 @@ pip install --no-deps -e .
 
 ### 2. 获取模型权重（二选一：免重训直接下载 或 本地训练）
 
-**方式 A（推荐）：从 GitHub Release (`v0.1.0`) 一键拉取 3 个推荐运行时权重**（双模态 GPU 主力 `ConvNeXt-Tiny` 与轻量 `DenseNet121`，自动校验 SHA256；其余 4 组消融基线权重可通过方式 B 重训复现，实验看板会完整加载全部 7 组已保存实测 JSON）：
+**方式 A（推荐）：从 GitHub Release (`v0.1.0`) 一键拉取 3 个推荐运行时权重**（双模态 GPU 主力 `ConvNeXt-Tiny` 与轻量 `DenseNet121`，自动校验 SHA256；其余 4 组消融基线权重可通过方式 B 重训复现，实验看板会完整加载全部 7 组 `seed=42` 实测 JSON 及 8 配置 / 24 次运行的三随机种子汇总 `multiseed_summary.json`）：
 
 ```powershell
 python scripts/download_weights.py

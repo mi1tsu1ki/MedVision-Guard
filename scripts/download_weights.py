@@ -1,4 +1,4 @@
-"""Download pre-trained ConvNeXt-Tiny checkpoints from GitHub Release v0.1.0."""
+"""Download pre-trained ConvNeXt-Tiny and DenseNet121 checkpoints from GitHub Release v0.1.0."""
 
 from __future__ import annotations
 
