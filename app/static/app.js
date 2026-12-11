@@ -694,34 +694,72 @@ async function loadBenchmarks() {
   const data = await metricsRes.json();
   const runs = data.runs || [];
   const vlms = data.vlm_benchmarks || [];
+  const ms = data.multiseed;
 
   const dermaBest = runs.find((r) => r.run_name.includes("dermamnist_convnext_tiny"));
   const pneuBest = runs.find((r) => r.run_name.includes("pneumoniamnist_convnext_tiny"));
   const kpis = [];
-  if (dermaBest) {
-    const dropPct = ((1 - dermaBest.ece_after / Math.max(dermaBest.ece_before, 1e-6)) * 100).toFixed(1);
+  if (ms && ms.configs && ms.configs.dermamnist_convnext_tiny_weighted_ce) {
+    const dc = ms.configs.dermamnist_convnext_tiny_weighted_ce.metrics;
+    const pr = ms.configs.pneumoniamnist_resnet50_weighted_ce?.metrics;
+    const pairs = ms.paired_comparisons || {};
+    const cVsRLr15 = pairs.dermamnist_convnext_vs_resnet50_same_lr_15e4?.metrics?.macro_f1;
+    const pneuPair = pairs.pneumoniamnist_convnext_vs_resnet50?.metrics?.accuracy;
+    const dropPct = ((1 - dc.ece_after.mean / Math.max(dc.ece_before.mean, 1e-6)) * 100).toFixed(1);
+    const pSub = cVsRLr15
+      ? `ConvNeXt-Tiny / WCE · 同LR对比 p=${cVsRLr15.p_value.toFixed(4)}`
+      : "ConvNeXt-Tiny + Weighted-CE (AUC " + dc.roc_auc.mean.toFixed(4) + ")";
+
     kpis.push({
-      label: "DermaMNIST 最优 Macro-F1",
-      val: `${(dermaBest.calibrated.macro_f1 * 100).toFixed(2)}%`,
-      sub: `ConvNeXt-Tiny + Weighted-CE (AUC ${dermaBest.calibrated.roc_auc.toFixed(4)})`,
+      label: "DermaMNIST 最优 Macro-F1 (n=3)",
+      val: `${(dc.macro_f1.mean * 100).toFixed(2)}±${(dc.macro_f1.std * 100).toFixed(2)}%`,
+      sub: pSub,
     });
     kpis.push({
-      label: "后验温度校准 ECE 降幅",
-      val: `${dermaBest.ece_after.toFixed(4)}`,
-      sub: `校准前 ${dermaBest.ece_before.toFixed(4)} → 降低 ${dropPct}%`,
+      label: "DermaMNIST 校准后 ECE (n=3)",
+      val: `${dc.ece_after.mean.toFixed(4)}±${dc.ece_after.std.toFixed(4)}`,
+      sub: `校准前 ${dc.ece_before.mean.toFixed(4)} → 降低 ${dropPct}%`,
     });
     kpis.push({
-      label: "15% 拒识自动通过准确率",
-      val: `${(dermaBest.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}%`,
-      sub: `拦截 ${(dermaBest.selective.error_capture_at_15pct_rejection * 100).toFixed(2)}% 潜在误诊`,
+      label: "DermaMNIST 15% 拒识 Acc (n=3)",
+      val: `${(dc.accuracy_at_15pct_rejection.mean * 100).toFixed(2)}±${(dc.accuracy_at_15pct_rejection.std * 100).toFixed(2)}%`,
+      sub: `验证阈值跨集 ${(dc.val_on_test_accepted_accuracy.mean * 100).toFixed(2)}±${(dc.val_on_test_accepted_accuracy.std * 100).toFixed(2)}%`,
     });
-  }
-  if (pneuBest) {
-    kpis.push({
-      label: "PneumoniaMNIST 跨模态准确率",
-      val: `${(pneuBest.calibrated.accuracy * 100).toFixed(2)}%`,
-      sub: `15% 拒识后达 ${(pneuBest.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}% (AUC ${pneuBest.calibrated.roc_auc.toFixed(4)})`,
-    });
+    if (pr) {
+      kpis.push({
+        label: "PneumoniaMNIST 15% 拒识 Acc (n=3)",
+        val: `${(pr.accuracy_at_15pct_rejection.mean * 100).toFixed(2)}±${(pr.accuracy_at_15pct_rejection.std * 100).toFixed(2)}%`,
+        sub: pneuPair
+          ? `两骨干全量均值 p=${pneuPair.p_value.toFixed(3)}，拒识稳健收敛`
+          : `全量 ${(pr.accuracy.mean * 100).toFixed(2)}±${(pr.accuracy.std * 100).toFixed(2)}%`,
+      });
+    }
+  } else {
+    if (dermaBest) {
+      const dropPct = ((1 - dermaBest.ece_after / Math.max(dermaBest.ece_before, 1e-6)) * 100).toFixed(1);
+      kpis.push({
+        label: "DermaMNIST 最优 Macro-F1 (seed=42)",
+        val: `${(dermaBest.calibrated.macro_f1 * 100).toFixed(2)}%`,
+        sub: `ConvNeXt-Tiny + Weighted-CE (AUC ${dermaBest.calibrated.roc_auc.toFixed(4)})`,
+      });
+      kpis.push({
+        label: "后验温度校准 ECE 降幅 (seed=42)",
+        val: `${dermaBest.ece_after.toFixed(4)}`,
+        sub: `校准前 ${dermaBest.ece_before.toFixed(4)} → 降低 ${dropPct}%`,
+      });
+      kpis.push({
+        label: "15% 拒识自动通过准确率 (seed=42)",
+        val: `${(dermaBest.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}%`,
+        sub: `拦截 ${(dermaBest.selective.error_capture_at_15pct_rejection * 100).toFixed(2)}% 潜在误诊`,
+      });
+    }
+    if (pneuBest) {
+      kpis.push({
+        label: "PneumoniaMNIST 准确率 (seed=42)",
+        val: `${(pneuBest.calibrated.accuracy * 100).toFixed(2)}%`,
+        sub: `15% 拒识后达 ${(pneuBest.selective.accuracy_at_15pct_rejection * 100).toFixed(2)}% (AUC ${pneuBest.calibrated.roc_auc.toFixed(4)})`,
+      });
+    }
   }
   els.benchKpiRow.innerHTML = kpis
     .map(
@@ -766,7 +804,6 @@ async function loadBenchmarks() {
     runsBody.appendChild(tr);
   });
 
-  const ms = data.multiseed;
   const msBody = document.querySelector("#multiseed-table tbody");
   if (ms && ms.configs && els.multiseedCard && msBody) {
     const CONFIG_ORDER = [

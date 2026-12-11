@@ -15,7 +15,7 @@ else
 fi
 
 if ! "$PY_EXE" -c "import medvision_guard, fastapi, uvicorn" >/dev/null 2>&1; then
-  echo "[Error] Dependencies missing in $PY_EXE. Run: pip install -r requirements.txt && pip install -e ."
+  echo "[Error] Dependencies missing in $PY_EXE. Run: pip install -r requirements.txt && pip install --no-deps -e ."
   exit 1
 fi
 

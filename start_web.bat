@@ -11,14 +11,14 @@ if exist ".venv\Scripts\python.exe" (
 )
 
 if "%PY_EXE%"=="" (
-    echo [Error] Python environment not found. Create .venv and run: pip install -r requirements.txt ^&^& pip install -e .
+    echo [Error] Python environment not found. Create .venv and run: pip install -r requirements.txt ^&^& pip install --no-deps -e .
     pause
     exit /b 1
 )
 
 "%PY_EXE%" -c "import medvision_guard, fastapi, uvicorn" >nul 2>nul
 if errorlevel 1 (
-    echo [Error] Dependencies not installed in %PY_EXE%. Run: pip install -r requirements.txt ^&^& pip install -e .
+    echo [Error] Dependencies not installed in %PY_EXE%. Run: pip install -r requirements.txt ^&^& pip install --no-deps -e .
     pause
     exit /b 1
 )

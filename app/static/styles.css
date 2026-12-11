@@ -1107,6 +1107,15 @@ tr.best-row {
   background: #eef6ff;
 }
 
+#multiseed-table {
+  font-size: 0.74rem;
+}
+
+#multiseed-table th,
+#multiseed-table td {
+  padding: 7px 4px;
+}
+
 .figures-gallery {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
